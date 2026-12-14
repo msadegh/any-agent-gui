@@ -9,7 +9,7 @@ import { openLoginDialog } from "../ui/login-dialog.js";
 
 registerCommand({ id: "sign-in", title: "Sign in again", icon: "unlock", keywords: ["login", "oauth", "expired", "account"], slash: "login", run: () => openLoginDialog() });
 
-const DOCS = "https://github.com/msmahdinejad/claude-code-gui/blob/main/docs/CONFIGURATION.md";
+const DOCS = "https://github.com/msadegh/any-agent-gui/blob/main/docs/CONFIGURATION.md";
 
 function resultLine(result) {
   if (!result) return null;

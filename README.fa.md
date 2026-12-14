@@ -1,9 +1,9 @@
 <div dir="rtl">
 
-<h1 align="center">Wheelhouse</h1>
+<h1 align="center">any-agent-gui</h1>
 
 <p align="center">
-  <strong>یک رابط گرافیکی حرفه‌ای و دسکتاپ‌مانند برای Claude Code.</strong><br>
+  <strong>یک رابط گرافیکی حرفه‌ای و دسکتاپ‌مانند برای ایجنت‌های برنامه‌نویسی: Claude Code، Codex، Antigravity، ZCode و بیشتر.</strong><br>
   روی سیستم خودتان اجرا می‌شود، داخل مرورگر یا در یک پنجرهٔ مستقل، با پشتیبانی کامل از راست‌به‌چپ.
 </p>
 
@@ -13,12 +13,42 @@
   <img src="docs/images/chat-rtl-light.png" alt="رابط فارسی راست‌به‌چپ با تم روشن" width="520">
 </p>
 
+> **در حال ساخت.** any-agent-gui بر پایهٔ [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui)، یعنی برنامهٔ
+> Wheelhouse از [msmahdinejad](https://github.com/msmahdinejad)، ساخته شده است. فعلاً همان برنامه در نسخهٔ 0.10.0 است: فقط
+> با Claude Code کار می‌کند و بقیهٔ این صفحه همان را توضیح می‌دهد. پشتیبانی از ایجنت‌های دیگر در راه است؛
+> [مسیر پروژه](#مسیر-پروژه) را ببینید.
+
 Wheelhouse یک رابط گرافیکی روی **خود فایل اجرایی Claude Code** است و چیزی را از نو پیاده‌سازی نمی‌کند. با
 [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) کار می‌کند؛ پس سشن‌ها، تنظیمات، skillها، سرورهای
 MCP، افزونه‌ها، hookها و دسترسی‌ها دقیقاً مثل ترمینال رفتار می‌کنند و پیکربندی فعلی شما همان‌طور که هست کار می‌کند.
 Wheelhouse هیچ‌وقت خودش با API مدل صحبت نمی‌کند و هیچ درخواستی را دست‌کاری نمی‌کند.
 
 > Wheelhouse یک پروژهٔ مستقل و متن‌باز است و ارتباطی با Anthropic ندارد؛ «Claude» و «Claude Code» نشان تجاری Anthropic هستند.
+
+## مسیر پروژه
+
+همین رابط، برای هر ایجنت برنامه‌نویسی که برای یک سشن انتخاب کنید. هر کدام از CLIهای زیر یک پروتکل ماشینی دارد، پس رابط
+با خود فایل اجرایی کار می‌کند، همان‌طور که الان با Claude Code کار می‌کند:
+
+| ایجنت | راه اتصال | وضعیت |
+|---|---|---|
+| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | کار می‌کند (از Wheelhouse) |
+| Codex | `codex app-server` (JSON-RPC روی stdio) | برنامه‌ریزی‌شده |
+| Antigravity | `agy acp` ([Agent Client Protocol](https://agentclientprotocol.com)) | برنامه‌ریزی‌شده |
+| ZCode | `zcode app-server` (ZCode Protocol روی stdio) | برنامه‌ریزی‌شده |
+| ایجنت‌های دیگرِ ACP | Agent Client Protocol | برنامه‌ریزی‌شده |
+
+هر ایجنت یک درایور می‌گیرد که رویدادهایش را به یک قالب مشترک گفتگو تبدیل می‌کند و اعلام می‌کند آن ایجنت چه قابلیت‌هایی
+دارد. قابلیتی که ایجنتی نداشته باشد در سشن‌های آن خاموش می‌شود؛ پس صفحه‌های مخصوص Claude (`settings.json`، حافظهٔ
+`CLAUDE.md`، hookها، افزونه‌ها، لیمیت مصرف، به‌روزرسانی) فقط برای Claude می‌مانند تا وقتی ایجنت‌های دیگر معادلشان را داشته
+باشند.
+
+نقشهٔ راه:
+
+1. اسم، پورت و پوشهٔ دادهٔ مستقل، تا کنار Wheelhouse اجرا شود.
+2. لایهٔ درایور، با Claude Agent SDK به‌عنوان اولین درایور و بدون تغییر رفتار.
+3. درایور Codex، بعد ACP (Antigravity و ایجنت‌های دیگر ACP)، بعد ZCode.
+4. انتخاب ایجنت هنگام شروع سشن، و رابطی که خودش را با قابلیت‌های آن ایجنت تطبیق می‌دهد.
 
 ## چرا
 
@@ -68,13 +98,16 @@ Wheelhouse هیچ‌وقت خودش با API مدل صحبت نمی‌کند و 
 پیدا نشود، فایل اجرایی همراه SDK استفاده می‌شود.
 
 ```bash
-git clone https://github.com/msmahdinejad/claude-code-gui.git
-cd claude-code-gui
+git clone https://github.com/msadegh/any-agent-gui.git
+cd any-agent-gui
 npm install
 npm start -- --open        # یا: npm start -- --app  (پنجرهٔ مستقل با Chrome/Edge)
 ```
 
 سپس <http://127.0.0.1:4173> را باز کنید. پرچم‌ها: `--port`، `--config`، `--cwd`، `--data-dir`، `--tray`.
+
+تا وقتی اسم خودش را نگرفته، پورت (4173)، پوشهٔ داده (`~/.wheelhouse`) و دستور `wheelhouse` را با Wheelhouse شریک است. برای
+اجرای هم‌زمان هر دو، این یکی را با `npm start -- --port 4174 --data-dir ~/.any-agent-gui` اجرا کنید.
 
 در ویندوز با `--tray` یک آیکن در ناحیهٔ اعلان‌ها (کنار ساعت) می‌ماند: با کلیک پنجرهٔ برنامه باز می‌شود، با راست‌کلیک منوی باز کردن / باز کردن در مرورگر / اجرا همراه ویندوز / خروج کامل را می‌بینید، و شورتکات‌های سراسری `Ctrl+Alt+W` (پنجرهٔ برنامه) و `Ctrl+Alt+Shift+W` (مرورگر) کار می‌کنند. خروج کامل هم از منوی آیکن و هم از پالت دستورها («Quit Wheelhouse») ممکن است.
 
@@ -114,8 +147,10 @@ npm run check      # eslint + تست‌ها + پوشش ترجمه
 فرانت‌اند ماژول‌های ES ساده و بدون مرحلهٔ build است. هر قابلیت یک ماژول مستقل در `web/js/features/` است. راهنما:
 [CONTRIBUTING.md](CONTRIBUTING.md) و [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). امنیت: [SECURITY.md](SECURITY.md).
 
-## مجوز
+## مجوز و قدردانی
 
-[MIT](LICENSE)
+[MIT](LICENSE). any-agent-gui بر پایهٔ [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui) از
+[msmahdinejad](https://github.com/msmahdinejad) ساخته شده که آن هم MIT است؛ تاریخچهٔ کامل آن در همین مخزن نگه داشته شده
+است.
 
 </div>

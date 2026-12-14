@@ -5,6 +5,12 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 
 ## [Unreleased]
 
+### Changed
+- **The project is now any-agent-gui**: a separate repository built on claude-code-gui 0.10.0 (its history is kept),
+  aiming to drive Codex, Antigravity, ZCode and other ACP agents from the same interface. The package, repository and
+  support links point at [msadegh/any-agent-gui](https://github.com/msadegh/any-agent-gui); the app is still called
+  Wheelhouse for now.
+
 ## [0.10.0] - 2026-11-25
 
 ### Added

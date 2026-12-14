@@ -1,12 +1,12 @@
-<h1 align="center">Claude Code GUI<br><sub>Wheelhouse</sub></h1>
+<h1 align="center">any-agent-gui</h1>
 
 <p align="center">
-  <strong>A desktop-class graphical interface for Claude Code.</strong><br>
+  <strong>One desktop-class interface for AI coding agents: Claude Code, Codex, Antigravity, ZCode and more.</strong><br>
   Runs on your machine, in your browser or as a standalone window, with first-class right-to-left support.
 </p>
 
 <p align="center">
-  <a href="https://github.com/msmahdinejad/claude-code-gui/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/msmahdinejad/claude-code-gui/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/msadegh/any-agent-gui/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/msadegh/any-agent-gui/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="Node 20+" src="https://img.shields.io/badge/node-%E2%89%A520-339933.svg">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg"></a>
@@ -17,6 +17,11 @@
   <img src="docs/images/chat-dark.png" alt="Wheelhouse showing a Claude Code conversation with tool calls and an approval prompt" width="900">
 </p>
 
+> **Work in progress.** any-agent-gui is built on [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui), the
+> app called Wheelhouse, by [msmahdinejad](https://github.com/msmahdinejad). For now it is that app as of version 0.10.0:
+> it works with Claude Code only, and the rest of this page describes it. Support for more agents is on the way; see
+> [Where this is going](#where-this-is-going).
+
 Wheelhouse puts a polished interface on top of the **real Claude Code executable**. Nothing is re-implemented: it drives
 the official [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), so sessions, settings, skills, MCP
 servers, plugins, hooks and permissions behave exactly as they do in the terminal, and your existing configuration just
@@ -24,6 +29,30 @@ works. It never talks to the model API itself and never alters a request.
 
 > Wheelhouse is an independent, community project. It is not affiliated with, endorsed by or sponsored by Anthropic.
 > "Claude" and "Claude Code" are trademarks of Anthropic, PBC.
+
+## Where this is going
+
+The same interface for whichever coding agent you pick for a session. Each agent CLI below has a machine-readable
+protocol, so the GUI drives the real executable, as it does with Claude Code today:
+
+| Agent | Connection | Status |
+|---|---|---|
+| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | Works (from Wheelhouse) |
+| Codex | `codex app-server` (JSON-RPC over stdio) | Planned |
+| Antigravity | `agy acp` ([Agent Client Protocol](https://agentclientprotocol.com)) | Planned |
+| ZCode | `zcode app-server` (ZCode Protocol over stdio) | Planned |
+| Other ACP agents | Agent Client Protocol | Planned |
+
+Each agent gets a driver that turns its events into one shared conversation format and declares what the agent
+supports. Features an agent lacks are turned off in its sessions, so the Claude-specific pages (`settings.json`,
+`CLAUDE.md` memory, hooks, plugins, usage limits, updates) stay Claude-only until the other agents have an equivalent.
+
+Roadmap:
+
+1. Its own name, port and data folder, so it runs next to Wheelhouse.
+2. A driver layer, with the Claude Agent SDK as the first driver and no change in behavior.
+3. Drivers for Codex, then ACP (Antigravity and other ACP agents), then ZCode.
+4. Choosing the agent when starting a session, with the interface adapting to what that agent supports.
 
 ## Why
 
@@ -99,8 +128,8 @@ Requirements: **Node.js 20+** and Claude Code available on your machine (install
 a profile). If no `claude` executable is found, the binary bundled with the Agent SDK is used.
 
 ```bash
-git clone https://github.com/msmahdinejad/claude-code-gui.git
-cd claude-code-gui
+git clone https://github.com/msadegh/any-agent-gui.git
+cd any-agent-gui
 npm install
 npm start -- --open        # or: npm start -- --app   (standalone window via Chrome/Edge)
 ```
@@ -109,6 +138,9 @@ Then open <http://127.0.0.1:4173>. Useful flags: `--port`, `--config`, `--cwd`, 
 To quit completely, use the tray icon's *Quit*, the command palette's *Quit Wheelhouse*, or `Ctrl+C` in the terminal.
 
 To run it from anywhere, `npm link` inside the checkout puts a `wheelhouse` command on your `PATH`.
+
+Until it has its own name, it shares Wheelhouse's port (4173), data folder (`~/.wheelhouse`) and `wheelhouse` command.
+To run both at once, start this one with `npm start -- --port 4174 --data-dir ~/.any-agent-gui`.
 
 ### Connect it to *your* Claude Code
 
@@ -174,9 +206,12 @@ The front end is plain ES modules with no build step. The only generated file is
 
 ## Status
 
-Early (`0.x`): usable day to day, and the file layout and config format may still change between minor versions.
+Early (`0.x`). With Claude Code it is usable day to day, as Wheelhouse is; support for other agents is in progress (see
+[Where this is going](#where-this-is-going)). The file layout and config format may still change between minor versions.
 Known limitations are listed in [docs/FEATURES.md](docs/FEATURES.md).
 
-## License
+## License and credits
 
-[MIT](LICENSE). Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). any-agent-gui is built on [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui) by
+[msmahdinejad](https://github.com/msmahdinejad), also MIT; its full history is kept in this repository. Third-party
+components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

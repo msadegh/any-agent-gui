@@ -1,21 +1,30 @@
 {
-  "name": "claude-code-gui",
+  "name": "any-agent-gui",
   "version": "0.10.0",
-  "description": "A desktop-class graphical interface for Claude Code. Runs locally in your browser or as a standalone window, with first-class right-to-left support.",
+  "description": "A desktop-class graphical interface for AI coding agents: Claude Code today, with Codex, Antigravity, ZCode and ACP agents in progress. Runs locally in your browser or as a standalone window, with first-class right-to-left support.",
   "type": "module",
   "license": "MIT",
-  "author": "msmahdinejad",
-  "homepage": "https://github.com/msmahdinejad/claude-code-gui#readme",
+  "author": "Mohammad Sadegh (https://github.com/msadegh)",
+  "contributors": [
+    "msmahdinejad (https://github.com/msmahdinejad), author of claude-code-gui"
+  ],
+  "homepage": "https://github.com/msadegh/any-agent-gui#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/msmahdinejad/claude-code-gui.git"
+    "url": "git+https://github.com/msadegh/any-agent-gui.git"
   },
   "bugs": {
-    "url": "https://github.com/msmahdinejad/claude-code-gui/issues"
+    "url": "https://github.com/msadegh/any-agent-gui/issues"
   },
   "keywords": [
     "claude",
     "claude-code",
+    "codex",
+    "antigravity",
+    "zcode",
+    "acp",
+    "agent-client-protocol",
+    "coding-agent",
     "gui",
     "web-ui",
     "ai-coding",
