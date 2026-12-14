@@ -25,6 +25,8 @@
       "additionalProperties": false
     },
     "defaultProfile": { "type": "string", "description": "Profile used at startup (must exist in \"profiles\")." },
+    "defaultAgent": { "type": "string", "default": "claude", "description": "Agent id used for new sessions unless another is chosen (\"claude\" or an id in \"agents\")." },
+    "agentIdleMinutes": { "type": "number", "minimum": 1, "default": 15, "description": "Minutes without a live session before a non-Claude driver stops its background CLI process. Default 15." },
     "defaults": {
       "type": "object",
       "additionalProperties": false,
@@ -39,6 +41,12 @@
       "type": "object",
       "description": "Named connections: which Claude Code executable to run and with which environment.",
       "additionalProperties": { "$ref": "#/definitions/profile" }
+    },
+    "agents": {
+      "type": "object",
+      "description": "Named coding-agent CLI connections (ACP, Codex, ZCode). Defining this object turns automatic PATH detection off; the id \"claude\" is reserved.",
+      "propertyNames": { "pattern": "^(?!claude$)[A-Za-z0-9_-]+$" },
+      "additionalProperties": { "$ref": "#/definitions/agent" }
     }
   },
   "definitions": {
@@ -54,6 +62,21 @@
         "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Environment variables for the process. ${VAR} and ${VAR:-fallback} are expanded from Any Agent GUI's own environment." },
         "unset": { "type": "array", "items": { "type": "string" }, "description": "Environment variables to remove for this profile." },
         "proxyBypass": { "type": "array", "items": { "type": "string" }, "description": "Hosts appended to NO_PROXY for this profile." }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driver"],
+      "properties": {
+        "driver": { "type": "string", "description": "Protocol driver name (for example \"acp\", \"codex\", or \"zcode\")." },
+        "label": { "type": "string", "description": "Human-readable name shown in the interface." },
+        "description": { "type": "string" },
+        "command": { "type": "string", "description": "CLI executable or wrapper script: an absolute path, ~/path, or a name on PATH." },
+        "args": { "type": "array", "items": { "type": "string" }, "description": "Arguments passed to `command` (${VAR} and leading ~ are expanded)." },
+        "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Environment variables layered onto the server's baseline environment for this agent's processes." },
+        "unset": { "type": "array", "items": { "type": "string" }, "description": "Environment variables removed for this agent's processes." },
+        "options": { "type": "object", "description": "Driver-specific options (such as `{ \"profile\": \"work\" }` for Codex)." }
       }
     }
   }

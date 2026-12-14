@@ -39,8 +39,11 @@ Precedence, highest first: command-line flags → environment variables → conf
 | `tray.enabled` / `tray.hotkey` / `tray.browserHotkey` | `false` / `Ctrl+Alt+W` / `Ctrl+Alt+Shift+W` | Tray icon and global shortcuts, see [Tray icon and shortcuts](#tray-icon-and-shortcuts). Also `--tray`. |
 | `terminalShell` | platform default | Shell the Terminal panel starts first (`powershell`, `pwsh`, `bash` or `cmd`). Can also be picked in the panel. |
 | `terminalShell` | system default | Shell for the real terminal (`powershell`, `pwsh`, `bash`, `cmd`, or a full path). The terminal's own chooser overrides it per tab. |
-| `defaultProfile` | first profile | Profile used at startup. The one chosen in Settings → Connection is remembered. |
-| `profiles` | one profile running `claude` | See below. |
+| `defaultProfile` | first profile | Claude Code profile used at startup. The one chosen in Settings → Connection is remembered. |
+| `profiles` | one profile running `claude` | Named Claude Code connections; see [Profiles](#profiles). |
+| `defaultAgent` | `"claude"` | Agent id used for new sessions when none is specified (`"claude"` or a key in `agents`). Falls back to `"claude"` if unknown. |
+| `agentIdleMinutes` | `15` | Minutes without a live session before an idle driver child process is stopped. |
+| `agents` | auto-detected from `PATH` | Additional coding-agent CLIs (ACP, Codex, ZCode); see [Agents](#agents). |
 
 ## Profiles
 
@@ -76,6 +79,53 @@ Precedence, highest first: command-line flags → environment variables → conf
   drives). A wrapper script that sets variables and then `exec`s `claude` works; so does a fork of Claude Code.
 
 Test a profile without starting a session: Settings → Connection → *Test* runs `<command> --version` and `auth status`.
+
+## Agents
+
+Alongside the built-in `claude` agent (configured through `profiles` above), `agents` defines connections to other
+coding-agent CLIs. See [docs/DRIVERS.md](DRIVERS.md) for the driver architecture and protocol details.
+
+```jsonc
+{
+  "defaultAgent": "claude",
+  "agentIdleMinutes": 15,
+  "agents": {
+    "antigravity": {
+      "driver": "acp",
+      "label": "Antigravity",
+      "command": "agy",
+      "args": ["acp", "--disable-telemetry"],
+      "env": { "XDG_CONFIG_HOME": "~/.config" },
+      "unset": ["HTTP_PROXY"]
+    },
+    "codex": {
+      "driver": "codex",
+      "label": "Codex",
+      "command": "codex",
+      "args": ["app-server"],
+      "options": { "profile": "work" }
+    },
+    "zcode": {
+      "driver": "zcode",
+      "label": "ZCode",
+      "command": "zcode",
+      "args": ["app-server", "--stdio"]
+    }
+  }
+}
+```
+
+- **Variable and path expansion.** `command`, `args` and `env` expand `${VAR}` and `${VAR:-fallback}` from the server's
+  initial environment, and expand a leading `~` to your home directory. `unset` removes variables for that agent.
+- **Isolated environment.** Each agent's environment is computed only for its own child processes from the server's
+  baseline environment; it never mutates `process.env` and is not affected when you switch Claude Code profiles.
+- **Automatic `PATH` detection.** When `agents` is omitted from the config file, the server looks on `PATH` for `codex`,
+  `agy` and `zcode` and registers each one it finds with the default arguments above (`codex`, `antigravity`, `zcode`).
+  Defining `"agents"` in the config file (even `{}`) turns automatic detection off.
+- **Reserved id and availability.** The id `claude` is reserved (configure Claude Code under `profiles`). Agent ids use
+  letters, digits, `_` and `-` (`~` is reserved for `<agentId>~<nativeId>` session ids). An agent whose `driver` is not
+  installed yet or whose `command` is missing is listed as `available: false` with a `problem` message rather than
+  stopping the server.
 
 ## Examples
 
