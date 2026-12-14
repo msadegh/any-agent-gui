@@ -1,6 +1,6 @@
 // Scripted fake ACP (Agent Client Protocol) child process for test/acp-driver.test.mjs.
 // Exits 0 immediately when invoked without `--acp-agent`, because `node --test` runs every `.mjs` under `test/`.
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
 if (process.argv.includes("--acp-agent")) {
   runFakeAcpAgent();
@@ -50,11 +50,23 @@ function runFakeAcpAgent() {
     }
   }
 
+  let saveSeq = 0;
   function saveState(state) {
     if (!stateFile) return;
-    const tmp = `${stateFile}.${process.pid}.tmp`;
+    const tmp = `${stateFile}.${process.pid}.${++saveSeq}.tmp`;
     writeFileSync(tmp, JSON.stringify(state, null, 2));
-    renameSync(tmp, stateFile);
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        renameSync(tmp, stateFile);
+        return;
+      } catch (error) {
+        if (attempt >= 6 || !["EPERM", "EBUSY", "EACCES"].includes(error?.code)) {
+          try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+          throw error;
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 * (attempt + 1));
+      }
+    }
   }
 
   const persisted = loadState();

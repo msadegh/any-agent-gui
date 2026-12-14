@@ -3,10 +3,11 @@
 // messages through the real browser reducer (`web/js/chat/reducer.js`).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 
 import { loadConfig } from "../server/lib/config.mjs";
 import { UiStore } from "../server/lib/ui-store.mjs";
@@ -853,4 +854,95 @@ test("unexpected child process exit emits wh_error and wh_closed, and the next m
 
   const fakeState = readFakeState();
   assert.equal(fakeState.spawns.length, 2, "second child process spawned automatically after crash");
+});
+
+test("state file writes are atomic under concurrent reads and leave no temp files", async (t) => {
+  const { root, projectDir, stateFile, routes, manager } = await setupZcodeHarness(t);
+
+  const created = await routes.createSession({ cwd: projectDir, meta: { agentId: "zcode" } });
+  const live = manager.get(created.id);
+  await live.sendUser({ text: "Initial turn" });
+  await waitFor(() => live.state === "idle", { label: "initial turn idle" });
+
+  const stopBuf = new SharedArrayBuffer(4);
+  const stopFlag = new Int32Array(stopBuf);
+  const workerCode = `
+    const { readFileSync } = require("node:fs");
+    const { parentPort, workerData } = require("node:worker_threads");
+    const stop = new Int32Array(workerData.stopBuf);
+    const pause = new Int32Array(new SharedArrayBuffer(4));
+    let reads = 0;
+    parentPort.postMessage({ ready: true });
+    try {
+      while (Atomics.load(stop, 0) === 0) {
+        const parsed = JSON.parse(readFileSync(workerData.stateFile, "utf8"));
+        if (!Array.isArray(parsed.spawns)) throw new Error("corrupt state shape");
+        reads += 1;
+        if (process.platform === "win32" && reads % 10 === 0) {
+          Atomics.wait(pause, 0, 0, 1);
+        }
+      }
+      parentPort.postMessage({ ok: true, reads });
+    } catch (error) {
+      parentPort.postMessage({ ok: false, error: error.stack || error.message });
+    }
+  `;
+
+  let isReady = false;
+  let resolveReady;
+  let rejectReady;
+  const ready = new Promise((resolve, reject) => {
+    resolveReady = () => {
+      isReady = true;
+      resolve();
+    };
+    rejectReady = reject;
+  });
+  let settledResult = false;
+  let resolveResult;
+  const done = new Promise((resolve) => {
+    resolveResult = (val) => {
+      if (settledResult) return;
+      settledResult = true;
+      resolve(val);
+    };
+  });
+  const reader = new Worker(workerCode, {
+    eval: true,
+    workerData: { stateFile, stopBuf },
+  });
+  reader.on("message", (msg) => {
+    if (msg?.ready) resolveReady();
+    else resolveResult(msg);
+  });
+  reader.on("error", (err) => {
+    resolveResult({ ok: false, error: err.stack || err.message });
+    if (!isReady) rejectReady(err);
+  });
+  reader.on("exit", (code) => {
+    const err = new Error(`worker exited before ready (code ${code})`);
+    resolveResult({ ok: false, error: err.message });
+    if (!isReady) rejectReady(err);
+  });
+
+  await ready;
+  try {
+    for (let i = 0; i < 8; i += 1) {
+      await live.sendUser({ text: `Concurrent turn ${i}` });
+      await waitFor(() => live.state === "idle", { label: `concurrent turn ${i}` });
+      await routes.listSessions({ cwd: projectDir, force: true });
+    }
+  } finally {
+    Atomics.store(stopFlag, 0, 1);
+  }
+
+  const result = await done;
+  await reader.terminate();
+  assert.equal(result.ok, true, result.error || "concurrent state reads should never see partial JSON");
+  assert.ok(result.reads > 0, "worker performed concurrent reads while fake server wrote state");
+  assert.deepEqual(
+    readdirSync(root).filter((name) => name.endsWith(".tmp")),
+    [],
+    "no temporary state files left behind",
+  );
 });

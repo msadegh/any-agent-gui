@@ -2,7 +2,7 @@
 // Exits 0 immediately unless `--zcode-fake` (or `--version`) is passed, because `node --test`
 // discovers and executes every `.mjs` file under `test/`.
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import zlib from "node:zlib";
 
 if (process.argv.includes("--version")) {
@@ -107,6 +107,25 @@ function runFakeZcode() {
     };
   }
 
+  let saveSeq = 0;
+  function saveState() {
+    if (!stateFile) return;
+    const tmp = `${stateFile}.${process.pid}.${++saveSeq}.tmp`;
+    writeFileSync(tmp, JSON.stringify(state, null, 2));
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        renameSync(tmp, stateFile);
+        return;
+      } catch (error) {
+        if (attempt >= 6 || !["EPERM", "EBUSY", "EACCES"].includes(error?.code)) {
+          try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+          throw error;
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 * (attempt + 1));
+      }
+    }
+  }
+
   const state = loadState();
   state.spawns.push({
     pid: process.pid,
@@ -115,11 +134,6 @@ function runFakeZcode() {
     startedAt: Date.now(),
   });
   saveState();
-
-  function saveState() {
-    if (!stateFile) return;
-    writeFileSync(stateFile, JSON.stringify(state, null, 2));
-  }
 
   // In-memory runtime state for this child process.
   const memoryDrafts = new Map(); // sessionId -> transient session object (not persisted!)

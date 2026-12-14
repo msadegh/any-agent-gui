@@ -2,7 +2,7 @@
 // Speaks NDJSON JSON-RPC without `"jsonrpc"`, modeled on verified codex-cli 0.166.0 wire frames
 // with purely neutral test values. Exits 0 immediately when invoked without `--codex-server`
 // because `node --test` executes every `test/**/*.mjs` file.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
 if (process.argv.includes("--codex-server")) {
   if (process.argv.includes("--print-startup-config")) {
@@ -41,8 +41,23 @@ function runFakeCodexServer() {
 
   persisted.spawns += 1;
   persisted.lastConfigFlags = configFlags;
+  let saveSeq = 0;
   const saveState = () => {
-    if (stateFile) writeFileSync(stateFile, JSON.stringify(persisted));
+    if (!stateFile) return;
+    const tmp = `${stateFile}.${process.pid}.${++saveSeq}.tmp`;
+    writeFileSync(tmp, JSON.stringify(persisted));
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        renameSync(tmp, stateFile);
+        return;
+      } catch (error) {
+        if (attempt >= 6 || !["EPERM", "EBUSY", "EACCES"].includes(error?.code)) {
+          try { rmSync(tmp, { force: true }); } catch { /* ignore */ }
+          throw error;
+        }
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 * (attempt + 1));
+      }
+    }
   };
   saveState();
 
