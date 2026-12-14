@@ -33,8 +33,8 @@ function fakeFs(entries, flavour) {
 
 // ---- project directory name -----------------------------------------------------------------
 test("sanitizeProjectName replaces every non-alphanumeric character with '-' (matches real folders)", () => {
-  assert.equal(sanitizeProjectName("D:\\Torob"), "D--Torob");
-  assert.equal(sanitizeProjectName("C:\\Users\\Torob.TOROB-L-001\\Desktop\\Torob"), "C--Users-Torob-TOROB-L-001-Desktop-Torob");
+  assert.equal(sanitizeProjectName("D:\\Work"), "D--Work");
+  assert.equal(sanitizeProjectName("C:\\Users\\Dev.DEV-L-001\\Desktop\\Work"), "C--Users-Dev-DEV-L-001-Desktop-Work");
   assert.equal(sanitizeProjectName("/home/user/work/my-repo"), "-home-user-work-my-repo");
   assert.equal(sanitizeProjectName("/Users/you/پروژه"), "-Users-you------");
 });
@@ -54,9 +54,9 @@ test("CLAUDE_CODE_PROJECT_DIR_NAME only counts beside CLAUDE_CONFIG_DIR and when
 });
 
 test("findGitRoot walks up to the folder holding .git (Windows and POSIX inputs)", () => {
-  const win = fakeFs({ "D:\\Torob\\repo\\.git": "dir" }, path.win32);
-  assert.equal(findGitRoot("D:\\Torob\\repo\\web\\js", { path: path.win32, fs: win }), "D:\\Torob\\repo");
-  assert.equal(findGitRoot("D:\\Torob\\other", { path: path.win32, fs: win }), null);
+  const win = fakeFs({ "D:\\Work\\repo\\.git": "dir" }, path.win32);
+  assert.equal(findGitRoot("D:\\Work\\repo\\web\\js", { path: path.win32, fs: win }), "D:\\Work\\repo");
+  assert.equal(findGitRoot("D:\\Work\\other", { path: path.win32, fs: win }), null);
   const posix = fakeFs({ "/home/u/repo/.git": "gitdir: x" }, path.posix);
   assert.equal(findGitRoot("/home/u/repo/src", { path: path.posix, fs: posix }), "/home/u/repo");
   const link = fakeFs({ "/home/u/repo/.git": { link: true } }, path.posix);
@@ -85,17 +85,17 @@ test("canonicalGitRoot maps a linked worktree to its main checkout", () => {
 });
 
 test("resolveAutoMemoryDir: git root, plain folder, env name, autoMemoryDirectory", () => {
-  const win = fakeFs({ "D:\\Torob\\any-agent-gui\\.git": "dir" }, path.win32);
+  const win = fakeFs({ "D:\\Work\\any-agent-gui\\.git": "dir" }, path.win32);
   const base = { configDir: "C:\\Users\\me\\.claude-x", home: "C:\\Users\\me", path: path.win32, fs: win };
-  let where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob\\any-agent-gui\\web" });
-  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Torob-any-agent-gui\\memory");
+  let where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Work\\any-agent-gui\\web" });
+  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Work-any-agent-gui\\memory");
   assert.equal(where.via, "git");
-  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob" });
-  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Torob\\memory");
+  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Work" });
+  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Work\\memory");
   assert.equal(where.via, "cwd");
-  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob", env: { CLAUDE_CONFIG_DIR: "x", CLAUDE_CODE_PROJECT_DIR_NAME: "shared" } });
+  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Work", env: { CLAUDE_CONFIG_DIR: "x", CLAUDE_CODE_PROJECT_DIR_NAME: "shared" } });
   assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\shared\\memory");
-  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob", setting: { value: "~/notes", source: "user" } });
+  where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Work", setting: { value: "~/notes", source: "user" } });
   assert.equal(where.dir, "C:\\Users\\me\\notes");
   assert.equal(where.via, "setting");
   const posix = fakeFs({}, path.posix);
