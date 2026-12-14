@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { query as sdkQuery } from "@anthropic-ai/claude-agent-sdk";
 import { AsyncQueue } from "./async-queue.mjs";
 import { APP_NAME } from "./config.mjs";
-import { CLAUDE_CAPABILITIES } from "./drivers/claude.mjs";
+import { CLAUDE_CAPABILITIES } from "./drivers/claude-capabilities.mjs";
 
 const MAX_BUFFER = 6000;
 const MAX_STREAM_EVENTS = 300;
