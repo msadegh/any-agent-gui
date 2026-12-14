@@ -9,9 +9,10 @@ Any Agent GUI runs several coding-agent CLIs behind one interface. A **driver** 
 | `codex` | Codex (`codex app-server`) | JSON-RPC without the `jsonrpc` field, NDJSON over stdio |
 | `zcode` | ZCode (`zcode app-server --stdio`) | ZCode Protocol: JSON-RPC-shaped NDJSON without `jsonrpc`, V4 topics |
 
-This document is the design. Steps 2 to 4 of the roadmap implement it: the driver layer with Claude as the first driver
-(no change in behaviour), then the `acp`, `codex` and `zcode` drivers, then the interface (choosing the agent, per-agent
-pickers, features turned off where an agent lacks them).
+This document is the design, and all of it is built: the driver layer with Claude as the first driver (no change in
+behaviour), the `acp`, `codex` and `zcode` drivers, and the interface (choosing the agent, per-agent pickers, features
+turned off where an agent lacks them). Each driver was tested against its CLI's real protocol; the notes per driver
+below record what was learned there.
 
 ## Principles
 
@@ -43,8 +44,8 @@ pickers, features turned off where an agent lacks them).
     "antigravity": { "driver": "acp",   "label": "Antigravity", "command": "agy",   "args": ["acp", "--disable-telemetry"] },
     "codex":       { "driver": "codex", "label": "Codex",       "command": "codex", "args": ["app-server"],
                      "options": { "profile": "work" } },   // ~/.codex/work.config.toml, see "Codex" below
-    "zcode":       { "driver": "zcode", "label": "ZCode",       "command": "zcode", "args": ["app-server", "--stdio"] },
-    "gemini":      { "driver": "acp",   "label": "Gemini CLI",  "command": "gemini", "args": ["--experimental-acp"] }
+    "zcode":       { "driver": "zcode", "label": "ZCode",       "command": "zcode", "args": ["app-server", "--stdio"] }
+    // any other ACP agent: "driver": "acp" with the command that starts its ACP server
   }
 }
 ```

@@ -17,42 +17,45 @@
   <img src="docs/images/chat-dark.png" alt="Any Agent GUI showing a Claude Code conversation with tool calls and an approval prompt" width="900">
 </p>
 
-> **Work in progress.** any-agent-gui is built on [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui), the
-> app called Wheelhouse, by [msmahdinejad](https://github.com/msmahdinejad). For now it is that app as of version 0.10.0:
-> it works with Claude Code only, and the rest of this page describes it. Support for more agents is on the way; see
-> [Where this is going](#where-this-is-going).
+> any-agent-gui is built on [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui), the app called Wheelhouse,
+> by [msmahdinejad](https://github.com/msmahdinejad). Claude Code keeps everything Wheelhouse does; Codex, Antigravity,
+> ZCode and other [ACP](https://agentclientprotocol.com) agents run in the same interface with what their CLIs support.
+> The other agents are new: see [Agents](#agents).
 
-Any Agent GUI puts a polished interface on top of the **real Claude Code executable**. Nothing is re-implemented: it drives
-the official [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), so sessions, settings, skills, MCP
-servers, plugins, hooks and permissions behave exactly as they do in the terminal, and your existing configuration just
-works. It never talks to the model API itself and never alters a request.
+Any Agent GUI puts a polished interface on top of the **real agent executables**. Nothing is re-implemented: Claude Code
+runs through the official [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) and the other agents
+through their own protocols, so sessions, settings, skills, MCP servers and permissions behave as they do in each one's
+terminal, and your existing configuration just works. It never talks to a model API itself and never alters a request.
 
 > Any Agent GUI is an independent, community project. It is not affiliated with, endorsed by or sponsored by Anthropic.
 > "Claude" and "Claude Code" are trademarks of Anthropic, PBC.
 
-## Where this is going
+## Agents
 
-The same interface for whichever coding agent you pick for a session. Each agent CLI below has a machine-readable
-protocol, so the GUI drives the real executable, as it does with Claude Code today:
+Every session belongs to one agent. **New session** starts the default one; with more than one agent, the arrow beside
+it starts the others, and each session shows its agent's badge. Sessions of different agents can run side by side, in
+separate tabs or in split view.
 
-| Agent | Connection | Status |
-|---|---|---|
-| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | Works (from Wheelhouse) |
-| Codex | `codex app-server` (JSON-RPC over stdio) | Planned |
-| Antigravity | `agy acp` ([Agent Client Protocol](https://agentclientprotocol.com)) | Planned |
-| ZCode | `zcode app-server` (ZCode Protocol over stdio) | Planned |
-| Other ACP agents | Agent Client Protocol | Planned |
+| Agent | Connection |
+|---|---|
+| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), through your [connection profile](docs/CONFIGURATION.md) |
+| Codex | `codex app-server`; a Codex profile is passed on as `-c` settings |
+| Antigravity | `agy acp`, the [Agent Client Protocol](https://agentclientprotocol.com) |
+| Other ACP agents | the same driver, for any CLI with an ACP server |
+| ZCode | `zcode app-server`, the ZCode Protocol |
 
-Each agent gets a driver that turns its events into one shared conversation format and declares what the agent
-supports. Features an agent lacks are turned off in its sessions, so the Claude-specific pages (`settings.json`,
-`CLAUDE.md` memory, hooks, plugins, usage limits, updates) stay Claude-only until the other agents have an equivalent.
+Each agent has a driver that turns its events into the conversation you see and tells the interface what the agent
+supports: its own models, effort levels and permission modes in the pickers, its approval prompts as approval cards,
+its tools as the familiar tool cards. What an agent lacks is turned off for its sessions; the pages about Claude Code's
+own files (`settings.json`, `CLAUDE.md` memory, hooks, plugins, updates, usage limits) stay Claude Code's.
+**Settings → Agents** shows every agent, what it supports, a test, and the default for new sessions.
 
-Roadmap:
+Agents are found on your `PATH` (`codex`, `agy`, `zcode`) or set in the config file, for example a wrapper script or a
+Codex profile: see [Agents](docs/CONFIGURATION.md#agents) in the configuration guide. How it works is in
+[docs/DRIVERS.md](docs/DRIVERS.md).
 
-1. ~~Its own name, port and data folder, so it runs next to Wheelhouse.~~ Done.
-2. A driver layer, with the Claude Agent SDK as the first driver and no change in behavior.
-3. Drivers for Codex, then ACP (Antigravity and other ACP agents), then ZCode.
-4. Choosing the agent when starting a session, with the interface adapting to what that agent supports.
+Still open: Claude Code's settings pages have no counterparts for the other agents yet, and rewinding files and
+scheduled tasks are Claude-only.
 
 ## Why
 
@@ -124,8 +127,9 @@ Every feature, with screenshots and how to turn it on, is in the **[feature guid
 
 ## Quick start
 
-Requirements: **Node.js 20+** and Claude Code available on your machine (installed and signed in, or configured through
-a profile). If no `claude` executable is found, the binary bundled with the Agent SDK is used.
+Requirements: **Node.js 20+** and at least one agent CLI, installed and signed in: Claude Code (directly or through a
+profile; if no `claude` executable is found, the binary bundled with the Agent SDK is used), Codex, Antigravity (`agy`),
+ZCode, or another ACP agent.
 
 ```bash
 git clone https://github.com/msadegh/any-agent-gui.git
@@ -168,6 +172,27 @@ Switch profiles any time in **Settings → Connection**, which also tests them. 
 keys, Bedrock, Vertex and wrapper scripts are in [`examples/`](examples); the full reference is
 [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
+### Add the other agents
+
+Codex, Antigravity and ZCode are picked up from your `PATH` as they are. To run one through a wrapper script, give it a
+Codex profile, or add another ACP agent, list your agents in the same file (this turns the `PATH` lookup off):
+
+```jsonc
+{
+  "defaultAgent": "claude",
+  "agents": {
+    "codex":       { "driver": "codex", "label": "Codex", "command": "codex", "args": ["app-server"],
+                     "options": { "profile": "work" } },              // ~/.codex/work.config.toml
+    "antigravity": { "driver": "acp", "label": "Antigravity", "command": "agy", "args": ["acp", "--disable-telemetry"] },
+    "zcode":       { "driver": "zcode", "label": "ZCode", "command": "zcode", "args": ["app-server", "--stdio"] }
+    // another ACP agent: "driver": "acp" with the command that starts its ACP server
+  }
+}
+```
+
+**Settings → Agents** shows whether each one is ready and what it supports. Every option is in
+[Agents](docs/CONFIGURATION.md#agents).
+
 ## Keyboard
 
 | | |
@@ -183,12 +208,17 @@ keys, Bedrock, Vertex and wrapper scripts are in [`examples/`](examples); the fu
 ## How it works
 
 ```
- Browser UI  ⇄  Any Agent GUI server (127.0.0.1)  ⇄  Claude Agent SDK  ⇄  claude (your executable)  ⇄  your model provider
+                                                  ┌ Claude Agent SDK ⇄ claude
+ Browser UI  ⇄  Any Agent GUI server (127.0.0.1) ─┼ ACP               ⇄ agy acp, other ACP agents    ⇄  your model providers
+                                                  ├ app-server        ⇄ codex app-server
+                                                  └ ZCode Protocol    ⇄ zcode app-server
 ```
 
-The server keeps one long-lived `claude` process per active session and forwards its messages to the browser untouched;
-the UI folds them into a conversation model. Details and extension points: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-Security model and hardening notes: [SECURITY.md](SECURITY.md).
+For Claude Code the server keeps one long-lived `claude` process per active session and forwards its messages to the
+browser untouched. For the other agents a driver keeps one process per agent (per project folder for ZCode) and turns
+its events into the same messages, so the UI folds every agent's stream into the same conversation model. Details:
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DRIVERS.md](docs/DRIVERS.md). Security model and hardening notes:
+[SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -205,9 +235,10 @@ The front end is plain ES modules with no build step. The only generated file is
 
 ## Status
 
-Early (`0.x`). With Claude Code it is usable day to day, as Wheelhouse is; support for other agents is in progress (see
-[Where this is going](#where-this-is-going)). The file layout and config format may still change between minor versions.
-Known limitations are listed in [docs/FEATURES.md](docs/FEATURES.md).
+Early (`0.x`). With Claude Code it is usable day to day, as Wheelhouse is. The Codex, ACP and ZCode drivers are new:
+they were tested against each CLI's real protocol, and their rough edges are still being found (see [Agents](#agents)).
+The file layout and config format may still change between minor versions. Known limitations are listed in
+[docs/FEATURES.md](docs/FEATURES.md).
 
 ## License and credits
 

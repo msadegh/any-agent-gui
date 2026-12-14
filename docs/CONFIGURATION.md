@@ -126,6 +126,21 @@ coding-agent CLIs. See [docs/DRIVERS.md](DRIVERS.md) for the driver architecture
   letters, digits, `_` and `-` (`~` is reserved for `<agentId>~<nativeId>` session ids). An agent whose `driver` is not
   installed yet or whose `command` is missing is listed as `available: false` with a `problem` message rather than
   stopping the server.
+- **Idle processes.** An agent's process starts with its first session (or list, catalog or history request) and stops
+  after `agentIdleMinutes` without use; the next message starts it again and resumes the session.
+
+### Driver options
+
+`options` holds what only one driver understands:
+
+| Driver | Option | Meaning |
+|---|---|---|
+| `codex` | `profile` | A Codex profile, `$CODEX_HOME/<profile>.config.toml` (`CODEX_HOME` from the agent's `env`, default `~/.codex`). `codex app-server` takes no `--profile`, so its keys are passed as `-c key=value` (the `tui` table is left out). A thread belongs to the provider it was created with: use one agent per provider. |
+| `codex` | `config` | More `-c` settings, as an object (`{ "model_reasoning_effort": "high" }`). |
+| `acp` | `approvals` | `"auto"` when the agent's own settings approve every action (for example Antigravity's `toolPermission: "always-proceed"`). The driver cannot see those settings, and the interface then says why no approval card appears. |
+
+The other agents need no options: their models, efforts and modes come from the agent itself and are chosen per session
+in the composer.
 
 ## Examples
 

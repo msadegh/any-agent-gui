@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 ## [Unreleased]
 
 ### Added
+- **Sessions of other agents**: Codex, Antigravity and other ACP agents, and ZCode run in the same interface as Claude
+  Code. New session starts the default agent and the arrow beside it the others; sessions show an agent badge; the
+  pickers offer the agent's own models, effort levels and permission modes; its approval prompts become approval cards
+  and its tools the familiar tool cards. What an agent does not support is turned off for its sessions, and the
+  composer says so when an agent approves every action itself. Settings → Agents lists the agents, what each supports, a
+  test and the default for new sessions.
+- **ACP driver** (`"driver": "acp"`): any Agent Client Protocol agent, first Antigravity (`agy acp`): streamed replies and
+  thinking, tool cards mapped from Antigravity's tools and from ACP tool kinds, approvals (with "always allow" kept for
+  the session when the agent has no such option), questions as forms, history through `session/load`, and the agent's
+  models, thinking levels and modes, re-applied after a resume.
+- **Codex driver** (`"driver": "codex"`): `codex app-server` with an optional Codex profile (`options.profile`, passed as
+  `-c` settings), threads listed per folder with their history, commands, file changes (a new patch card), MCP calls,
+  web searches, plans and sub-agents, approvals including a reason sent after a denial, messages that join a running
+  turn, retries shown as one notice, and permission presets that fall back to full access where Codex's sandbox cannot
+  start.
+- **ZCode driver** (`"driver": "zcode"`): `zcode app-server --stdio`, one process per project folder; the conversation
+  follows ZCode's V4 topics (snapshot and deltas), approvals and questions are answered through V4, and ZCode's models,
+  thinking levels and five modes are available per session.
 - **Multi-agent driver layer**: agent registry (`agents`, `defaultAgent`, `agentIdleMinutes` in the config file, with
   automatic `PATH` detection for `codex`, `agy` and `zcode` when `agents` is omitted), `GET /api/agents`, merged
   per-agent session lists (`GET /api/sessions` with `agentId` and `<agentId>~<nativeId>` ids for external sessions),
