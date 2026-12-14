@@ -229,7 +229,7 @@ export function isScratchCwd(cwd) {
   return norm(cwd) === norm(root) || norm(cwd).startsWith(norm(root) + "\\");
 }
 
-export async function newSession({ cwd, meta = {} } = {}) {
+export async function newSession({ cwd, meta = {}, replace = false, onCreated } = {}) {
   // No folder given: follow the preference (a fresh folder like Claude Desktop, or the current project).
   const scratch = Boolean(meta.scratch) || !cwd && (app.prefs.newSessionIn !== "project" || !app.currentCwd || isScratchCwd(app.currentCwd));
   if (scratch) {
@@ -258,8 +258,10 @@ export async function newSession({ cwd, meta = {} } = {}) {
   wireStream(created.id, conv, 0);
   app.currentId = created.id;
   app.currentCwd = cwd;
+  onCreated?.(created.id);
   syncStreams();
-  location.hash = `#/s/${created.id}`;
+  if (replace) history.replaceState(null, "", `#/s/${created.id}`);
+  else location.hash = `#/s/${created.id}`;
   bus.emit("current");
   ensureCatalog(cwd, false, conv.agentId);
   return conv;

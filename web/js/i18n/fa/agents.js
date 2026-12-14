@@ -5,6 +5,7 @@ export const fa = {
   "New session with another agent": "سشن جدید با ایجنت دیگر",
   "New session with another agent…": "سشن جدید با ایجنت دیگر…",
   "Choose the default agent…": "انتخاب ایجنت پیش‌فرض…",
+  "Choose agent": "انتخاب ایجنت",
   "Filter by agent": "فیلتر بر اساس ایجنت",
   "No {agent} sessions yet": "هنوز سشنی با {agent} نیست",
 

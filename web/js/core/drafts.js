@@ -10,6 +10,7 @@ const KEEPALIVE_MAX = 60 * 1024; // browsers drop keepalive requests with a larg
 const textKey = (id) => `wheelhouse-draft-${id}`;
 const atKey = (id) => `wheelhouse-draft-at-${id}`;
 const pending = new Map(); // id -> { text, images | keepImages, at } not on the server yet
+const inflight = new Map(); // id -> Promise of the PUT currently on the wire
 const newest = new Map(); // id -> time of the newest save made here (a failed older one is not tried again)
 let timer = null;
 
@@ -65,12 +66,15 @@ export function flushDrafts({ keepalive = false } = {}) {
         timer = setTimeout(() => flushDrafts(), SEND_MS * 4);
       }
     };
-    fetch(`/api/drafts/${encodeURIComponent(id)}`, {
+    const request = fetch(`/api/drafts/${encodeURIComponent(id)}`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body,
       keepalive: keepalive && body.length < KEEPALIVE_MAX,
-    }).then((response) => { if (!response.ok && response.status !== 413) retry(); }).catch(retry);
+    }).then((response) => { if (!response.ok && response.status !== 413) retry(); }).catch(retry).finally(() => {
+      if (inflight.get(id) === request) inflight.delete(id);
+    });
+    inflight.set(id, request);
   }
 }
 
@@ -78,6 +82,7 @@ export function flushDrafts({ keepalive = false } = {}) {
 export async function loadDraft(id) {
   const unsent = pending.get(id);
   if (unsent && !unsent.keepImages) return unsent;
+  if (inflight.has(id)) await inflight.get(id);
   const local = readLocal(id);
   let server = { text: "", images: [], at: 0 };
   try { server = await api.get(`/api/drafts/${encodeURIComponent(id)}`); } catch { /* offline: this browser's copy */ }
