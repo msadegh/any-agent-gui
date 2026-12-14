@@ -160,18 +160,22 @@ test("PATH detection discovers codex, agy and zcode with DRIVERS.md defaults whe
   makeFakeBin(binDir, "zcode");
 
   const config = loadConfig({ argv: [], env: { PATH: binDir }, home: dir, cwd: dir });
-  // Built-in drivers: acp is implemented; stub drivers for codex/zcode report that they are not implemented yet.
+  // Built-in drivers: acp and zcode are implemented; the codex stub reports that it is not implemented yet.
   const withoutDrivers = createAgentRegistry(config);
   const rawList = withoutDrivers.list();
   assert.deepEqual(rawList.map((a) => a.id), ["claude", "codex", "antigravity", "zcode"]);
   const agyItem = rawList.find((a) => a.id === "antigravity");
   assert.equal(agyItem.available, true);
   assert.equal(agyItem.problem, undefined);
-  for (const [id, driverName] of [["codex", "codex"], ["zcode", "zcode"]]) {
+  for (const [id, driverName] of [["codex", "codex"]]) {
     const item = rawList.find((a) => a.id === id);
     assert.equal(item.available, false);
     assert.equal(item.problem, `The ${driverName} driver is not implemented yet`);
   }
+  const zcodeItem = rawList.find((a) => a.id === "zcode");
+  assert.equal(zcodeItem.available, true);
+  assert.equal(zcodeItem.problem, undefined);
+  assert.equal(zcodeItem.capabilities.claudeOnly, false);
 
   // With stub drivers provided, the detected commands and default arguments from DRIVERS.md are wired and available.
   const withDrivers = createAgentRegistry(config, {
