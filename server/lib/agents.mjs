@@ -3,6 +3,9 @@
 // See docs/DRIVERS.md.
 import { agentEnv, resolveCommand } from "./config.mjs";
 import { createDriver as createClaudeDriver } from "./drivers/claude.mjs";
+import { createDriver as createAcpDriver } from "./drivers/acp.mjs";
+import { createDriver as createCodexDriver } from "./drivers/codex.mjs";
+import { createDriver as createZcodeDriver } from "./drivers/zcode.mjs";
 
 /** Default agents offered when the config file has no `agents` key and the CLI is on PATH. */
 export const DETECTED_AGENTS = Object.freeze([
@@ -13,6 +16,9 @@ export const DETECTED_AGENTS = Object.freeze([
 
 export const BUILTIN_DRIVERS = Object.freeze({
   claude: createClaudeDriver,
+  acp: createAcpDriver,
+  codex: createCodexDriver,
+  zcode: createZcodeDriver,
 });
 
 /** Split `<agentId>~<nativeId>` when `~` separates a non-empty agent prefix and native id. */
@@ -174,7 +180,7 @@ export class AgentRegistry {
           entry.instance = problem ? null : instance;
           entry.available = !problem && Boolean(instance);
         } catch (error) {
-          entry.problem = problem || error.message || `Failed to initialize driver "${spec.driver}"`;
+          entry.problem = error.message || problem || `Failed to initialize driver "${spec.driver}"`;
         }
       }
 
