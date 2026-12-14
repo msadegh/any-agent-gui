@@ -13,42 +13,44 @@
   <img src="docs/images/chat-rtl-light.png" alt="رابط فارسی راست‌به‌چپ با تم روشن" width="520">
 </p>
 
-> **در حال ساخت.** any-agent-gui بر پایهٔ [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui)، یعنی برنامهٔ
-> Wheelhouse از [msmahdinejad](https://github.com/msmahdinejad)، ساخته شده است. فعلاً همان برنامه در نسخهٔ 0.10.0 است: فقط
-> با Claude Code کار می‌کند و بقیهٔ این صفحه همان را توضیح می‌دهد. پشتیبانی از ایجنت‌های دیگر در راه است؛
-> [مسیر پروژه](#مسیر-پروژه) را ببینید.
+> any-agent-gui بر پایهٔ [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui)، یعنی برنامهٔ Wheelhouse از
+> [msmahdinejad](https://github.com/msmahdinejad)، ساخته شده است. Claude Code همهٔ امکانات Wheelhouse را دارد؛ Codex،
+> Antigravity، ZCode و ایجنت‌های دیگرِ [ACP](https://agentclientprotocol.com) هم در همین رابط اجرا می‌شوند، با هر چه CLI
+> خودشان پشتیبانی می‌کند. ایجنت‌های دیگر تازه اضافه شده‌اند؛ [ایجنت‌ها](#ایجنتها) را ببینید.
 
-Any Agent GUI یک رابط گرافیکی روی **خود فایل اجرایی Claude Code** است و چیزی را از نو پیاده‌سازی نمی‌کند. با
-[Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) کار می‌کند؛ پس سشن‌ها، تنظیمات، skillها، سرورهای
-MCP، افزونه‌ها، hookها و دسترسی‌ها دقیقاً مثل ترمینال رفتار می‌کنند و پیکربندی فعلی شما همان‌طور که هست کار می‌کند.
-Any Agent GUI هیچ‌وقت خودش با API مدل صحبت نمی‌کند و هیچ درخواستی را دست‌کاری نمی‌کند.
+Any Agent GUI یک رابط گرافیکی روی **خود فایل‌های اجرایی ایجنت‌ها** است و چیزی را از نو پیاده‌سازی نمی‌کند: Claude Code با
+[Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) و ایجنت‌های دیگر با پروتکل خودشان اجرا می‌شوند؛ پس
+سشن‌ها، تنظیمات، skillها، سرورهای MCP و دسترسی‌ها مثل ترمینال هر کدام رفتار می‌کنند و پیکربندی فعلی شما همان‌طور که هست کار
+می‌کند. Any Agent GUI هیچ‌وقت خودش با API مدل صحبت نمی‌کند و هیچ درخواستی را دست‌کاری نمی‌کند.
 
 > Any Agent GUI یک پروژهٔ مستقل و متن‌باز است و ارتباطی با Anthropic ندارد؛ «Claude» و «Claude Code» نشان تجاری Anthropic هستند.
 
-## مسیر پروژه
+## ایجنت‌ها
 
-همین رابط، برای هر ایجنت برنامه‌نویسی که برای یک سشن انتخاب کنید. هر کدام از CLIهای زیر یک پروتکل ماشینی دارد، پس رابط
-با خود فایل اجرایی کار می‌کند، همان‌طور که الان با Claude Code کار می‌کند:
+هر سشن مال یک ایجنت است. «سشن جدید» با ایجنت پیش‌فرض شروع می‌کند؛ اگر بیش از یک ایجنت داشته باشید، فلش کنارش بقیه را
+شروع می‌کند و هر سشن نشان ایجنتش را دارد. سشن‌های ایجنت‌های مختلف می‌توانند کنار هم کار کنند، در تب‌های جدا یا در نمای
+دوگانه.
 
-| ایجنت | راه اتصال | وضعیت |
-|---|---|---|
-| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) | کار می‌کند (از Wheelhouse) |
-| Codex | `codex app-server` (JSON-RPC روی stdio) | برنامه‌ریزی‌شده |
-| Antigravity | `agy acp` ([Agent Client Protocol](https://agentclientprotocol.com)) | برنامه‌ریزی‌شده |
-| ZCode | `zcode app-server` (ZCode Protocol روی stdio) | برنامه‌ریزی‌شده |
-| ایجنت‌های دیگرِ ACP | Agent Client Protocol | برنامه‌ریزی‌شده |
+| ایجنت | راه اتصال |
+|---|---|
+| Claude Code | [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)، با [پروفایل اتصال](docs/CONFIGURATION.md) شما |
+| Codex | `codex app-server`؛ پروفایل Codex به‌صورت تنظیم‌های `-c` داده می‌شود |
+| Antigravity | `agy acp`، یعنی [Agent Client Protocol](https://agentclientprotocol.com) |
+| ایجنت‌های دیگرِ ACP | همان درایور، برای هر CLI که سرور ACP دارد |
+| ZCode | `zcode app-server`، یعنی ZCode Protocol |
 
-هر ایجنت یک درایور می‌گیرد که رویدادهایش را به یک قالب مشترک گفتگو تبدیل می‌کند و اعلام می‌کند آن ایجنت چه قابلیت‌هایی
-دارد. قابلیتی که ایجنتی نداشته باشد در سشن‌های آن خاموش می‌شود؛ پس صفحه‌های مخصوص Claude (`settings.json`، حافظهٔ
-`CLAUDE.md`، hookها، افزونه‌ها، لیمیت مصرف، به‌روزرسانی) فقط برای Claude می‌مانند تا وقتی ایجنت‌های دیگر معادلشان را داشته
-باشند.
+هر ایجنت یک درایور دارد که رویدادهایش را به گفتگویی که می‌بینید تبدیل می‌کند و به رابط می‌گوید آن ایجنت چه چیزهایی را
+پشتیبانی می‌کند: مدل‌ها، سطح‌های استدلال و حالت‌های دسترسی خودش در انتخاب‌گرها، درخواست‌های تأییدش به‌شکل کارت تأیید و
+ابزارهایش به‌شکل همان کارت‌های آشنای ابزار. چیزی که ایجنتی ندارد در سشن‌های آن خاموش است؛ صفحه‌های مربوط به فایل‌های خود
+Claude Code (`settings.json`، حافظهٔ `CLAUDE.md`، hookها، افزونه‌ها، به‌روزرسانی، لیمیت مصرف) مال Claude Code می‌مانند.
+صفحهٔ **تنظیمات ← ایجنت‌ها** همهٔ ایجنت‌ها، قابلیت‌هایشان، دکمهٔ تست و پیش‌فرض سشن‌های جدید را نشان می‌دهد.
 
-نقشهٔ راه:
+ایجنت‌ها از `PATH` شما پیدا می‌شوند (`codex`، `agy`، `zcode`) یا در فایل پیکربندی تعریف می‌شوند، مثلاً با یک اسکریپت wrapper
+یا یک پروفایل Codex: بخش [Agents](docs/CONFIGURATION.md#agents) در راهنمای پیکربندی را ببینید. طرز کارش در
+[docs/DRIVERS.md](docs/DRIVERS.md) است.
 
-1. ~~اسم، پورت و پوشهٔ دادهٔ مستقل، تا کنار Wheelhouse اجرا شود.~~ انجام شد.
-2. لایهٔ درایور، با Claude Agent SDK به‌عنوان اولین درایور و بدون تغییر رفتار.
-3. درایور Codex، بعد ACP (Antigravity و ایجنت‌های دیگر ACP)، بعد ZCode.
-4. انتخاب ایجنت هنگام شروع سشن، و رابطی که خودش را با قابلیت‌های آن ایجنت تطبیق می‌دهد.
+هنوز باز: صفحه‌های تنظیمات Claude Code برای ایجنت‌های دیگر معادل ندارند، و بازگرداندن فایل‌ها و کارهای زمان‌بندی‌شده فقط
+برای Claude است.
 
 ## چرا
 
@@ -94,8 +96,8 @@ Any Agent GUI هیچ‌وقت خودش با API مدل صحبت نمی‌کند 
 
 ## شروع سریع
 
-پیش‌نیاز: **Node.js 20+** و Claude Code روی سیستم شما (نصب و وارد شده، یا از طریق پروفایل تنظیم شده). اگر `claude`
-پیدا نشود، فایل اجرایی همراه SDK استفاده می‌شود.
+پیش‌نیاز: **Node.js 20+** و دست‌کم یک CLI ایجنت که نصب و وارد شده باشد: Claude Code (مستقیم یا از طریق پروفایل؛ اگر
+`claude` پیدا نشود، فایل اجرایی همراه SDK استفاده می‌شود)، Codex، Antigravity (`agy`)، ZCode یا یک ایجنت ACP دیگر.
 
 ```bash
 git clone https://github.com/msadegh/any-agent-gui.git
@@ -135,6 +137,27 @@ npm start -- --open        # یا: npm start -- --app  (پنجرهٔ مستقل 
 
 پروفایل‌ها را در **تنظیمات ← اتصال** عوض و تست کنید. نمونه‌های آماده در [`examples/`](examples) و مرجع کامل در
 [docs/CONFIGURATION.md](docs/CONFIGURATION.md) هستند.
+
+### افزودن ایجنت‌های دیگر
+
+Codex، Antigravity و ZCode همان‌طور که هستند از `PATH` پیدا می‌شوند. برای اجرای یکی از آن‌ها با یک اسکریپت wrapper، دادن
+پروفایل Codex یا افزودن یک ایجنت ACP دیگر، ایجنت‌ها را در همان فایل فهرست کنید (این کار جستجوی `PATH` را خاموش می‌کند):
+
+```jsonc
+{
+  "defaultAgent": "claude",
+  "agents": {
+    "codex":       { "driver": "codex", "label": "Codex", "command": "codex", "args": ["app-server"],
+                     "options": { "profile": "work" } },              // ~/.codex/work.config.toml
+    "antigravity": { "driver": "acp", "label": "Antigravity", "command": "agy", "args": ["acp", "--disable-telemetry"] },
+    "zcode":       { "driver": "zcode", "label": "ZCode", "command": "zcode", "args": ["app-server", "--stdio"] }
+    // یک ایجنت ACP دیگر: "driver": "acp" با دستوری که سرور ACP آن را اجرا می‌کند
+  }
+}
+```
+
+**تنظیمات ← ایجنت‌ها** نشان می‌دهد هر کدام آماده است یا نه و چه چیزهایی را پشتیبانی می‌کند. همهٔ گزینه‌ها در بخش
+[Agents](docs/CONFIGURATION.md#agents) هستند.
 
 ## توسعه و مشارکت
 
