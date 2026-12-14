@@ -77,7 +77,7 @@ function Open-InBrowser { Start-Process $Url }
 
 # Opens the conversation a notification is about: an open window is told to switch to it, a closed one starts on it.
 function Open-Session([string]$id) {
-  if ($id -notmatch '^[\w-]+$') { Open-App; return }
+  if ($id -notmatch '^[\w-][\w~-]*$') { Open-App; return }
   if (Show-AppWindow $ProfileDir $IconFile $LaunchVbs) {
     try {
       Invoke-RestMethod -Method Post -Uri "$Url/api/focus" -Headers @{ Origin = $Url } -ContentType "application/json" -Body (@{ sessionId = $id } | ConvertTo-Json -Compress) -TimeoutSec 3 | Out-Null

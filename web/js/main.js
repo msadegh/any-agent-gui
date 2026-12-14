@@ -95,7 +95,7 @@ async function boot() {
   initShortcuts();
 
   await session.refreshSessions();
-  const match = /^#\/s\/([\w-]+)/.exec(location.hash);
+  const match = /^#\/s\/([\w-][\w~-]*)/.exec(location.hash);
   const requested = match?.[1];
   if (requested) {
     const known = app.sessions.find((entry) => entry.id === requested);
@@ -104,7 +104,7 @@ async function boot() {
     await session.newSession({});
   }
   window.addEventListener("hashchange", () => {
-    const id = /^#\/s\/([\w-]+)/.exec(location.hash)?.[1];
+    const id = /^#\/s\/([\w-][\w~-]*)/.exec(location.hash)?.[1];
     if (id && id !== app.currentId) session.openSession(id, { cwd: app.sessions.find((entry) => entry.id === id)?.cwd });
   });
 }

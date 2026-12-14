@@ -4,7 +4,7 @@
 // 30 days go.
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 
-const ID = /^[A-Za-z0-9_-]{1,80}$/;
+const ID = /^[A-Za-z0-9_-][A-Za-z0-9_~-]{0,79}$/;
 const MAX_TEXT = 200_000;
 const MAX_TOTAL = 30 * 1024 * 1024; // attachments included (base64)
 const MAX_AGE_MS = 30 * 24 * 60 * 60_000;

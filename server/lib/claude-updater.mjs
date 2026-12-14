@@ -409,7 +409,7 @@ export class ClaudeUpdater extends EventEmitter {
   idle(now = Date.now()) {
     if (this.catalog?.inflight?.size || this.processes.busy()) return false;
     for (const session of this.manager.sessions.values()) {
-      if (!session.alive) continue;
+      if ((session.agentId && session.agentId !== "claude") || !session.alive) continue;
       if (["running", "starting"].includes(session.state) || session.pending?.size || session.backgroundTasks) return false;
       if (now - (session.lastActive || 0) < IDLE_MS) return false;
     }
@@ -442,7 +442,10 @@ export class ClaudeUpdater extends EventEmitter {
       // Only processes that run the profile's executable hold its files; ours (the copy) can keep running. With "now" this
       // also stops sessions that are working on the old version: they continue on the next message.
       const exits = [];
-      for (const session of this.manager.sessions.values()) if (session.alive && (!session.bin || session.bin === own)) exits.push(session.close());
+      for (const session of this.manager.sessions.values()) {
+        if ((session.agentId && session.agentId !== "claude") || !session.alive) continue;
+        if (!session.bin || session.bin === own) exits.push(session.close());
+      }
       await this.released(exits, own);
       await rm(backup, { recursive: true, force: true });
       try {
@@ -508,7 +511,7 @@ export class ClaudeUpdater extends EventEmitter {
     for (const name of names) {
       if (!VERSION.test(name)) continue;
       const bin = binIn(join(this.root, name));
-      const used = inUse.has(bin) || [...this.manager.sessions.values()].some((session) => session.alive && session.bin === bin);
+      const used = inUse.has(bin) || [...this.manager.sessions.values()].some((session) => (!session.agentId || session.agentId === "claude") && session.alive && session.bin === bin);
       if (!used && this.config.claudeBin !== bin) await rm(join(this.root, name), { recursive: true, force: true }).catch(() => {});
     }
   }

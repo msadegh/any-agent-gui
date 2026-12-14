@@ -4,25 +4,20 @@
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { execFile, execFileSync } from "node:child_process";
-import { stat, readdir, mkdir, open } from "node:fs/promises";
+import { stat, readdir, mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { randomUUID } from "node:crypto";
 import { extname, join, resolve, relative, isAbsolute, sep, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import {
-  listSessions,
-  getSessionMessages,
   renameSession,
-  tagSession,
-  deleteSession,
-  forkSession,
   getSessionInfo,
-  getSubagentMessages,
-  listSubagents,
 } from "@anthropic-ai/claude-agent-sdk";
 import { SessionManager } from "./lib/session-manager.mjs";
 import { Catalog } from "./lib/catalog.mjs";
+import { createAgentRegistry } from "./lib/agents.mjs";
+import { createAgentRoutes } from "./lib/agent-routes.mjs";
 import { UiStore } from "./lib/ui-store.mjs";
 import { APP_NAME, applyProfile, hasProfile, loadConfig, profileSummary, testProfile } from "./lib/config.mjs";
 import { redactUrl } from "./lib/redact.mjs";
@@ -32,7 +27,6 @@ import * as cfiles from "./lib/claude-files.mjs";
 import { openExternal, openUi } from "./lib/ui-launch.mjs";
 import { startTray } from "./lib/tray.mjs";
 import { Notifier, folderName } from "./lib/notifier.mjs";
-import { deriveTitle } from "./lib/title.mjs";
 import { generateTitle } from "./lib/titler.mjs";
 import { windowAssets } from "./lib/launchers.mjs";
 
@@ -90,6 +84,8 @@ const notifier = new Notifier({
   },
 });
 const catalog = new Catalog(config, manager);
+const agents = createAgentRegistry(config, { store, manager, catalog, cfiles });
+manager.agents = agents;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -171,9 +167,16 @@ function sameOrigin(req) {
 }
 
 function session(id, { create = false, cwd } = {}) {
-  let found = manager.get(id);
+  const resolved = agents.forSession(id);
+  let found = manager.get(resolved.id);
   if (!found && create) {
-    found = manager.open({ id, cwd: cwd || config.defaultCwd, persisted: true, meta: store.sessionMeta(id) });
+    if (!resolved.agent) throw new HttpError(404, `unknown agent: ${resolved.agentId}`);
+    if (!resolved.agent.available) throw new HttpError(400, resolved.agent.problem || `agent "${resolved.agentId}" is not available`);
+    const stored = store.sessionMeta(resolved.id);
+    const meta = resolved.agentId === "claude"
+      ? stored
+      : { ...stored, agentId: resolved.agentId, ...(resolved.nativeId !== resolved.id ? { nativeId: resolved.nativeId } : {}) };
+    found = manager.open({ id: resolved.id, cwd: cwd || config.defaultCwd, persisted: true, meta });
   }
   if (!found) throw new HttpError(404, "session not found");
   return found;
@@ -204,28 +207,6 @@ function validateCliArgs(args) {
   const allowed = CLI_ALLOW[command];
   if (!allowed) throw new HttpError(403, `claude ${command} is not allowed here`);
   if (allowed.size && !allowed.has(sub)) throw new HttpError(403, `claude ${command} ${sub} is not allowed here`);
-}
-
-function normalizeSessionInfo(info) {
-  const meta = store.sessionMeta(info.sessionId);
-  const live = manager.get(info.sessionId);
-  return {
-    id: info.sessionId,
-    // info.summary is the *last prompt* when there is no custom title, so it is not used here.
-    title: info.customTitle || meta.title || deriveTitle(info.firstPrompt),
-    summary: info.summary,
-    firstPrompt: info.firstPrompt,
-    cwd: info.cwd,
-    gitBranch: info.gitBranch,
-    tag: info.tag,
-    lastModified: info.lastModified,
-    createdAt: info.createdAt,
-    fileSize: info.fileSize,
-    pinned: store.data.pins.includes(info.sessionId),
-    archived: store.data.archived.includes(info.sessionId),
-    state: live?.state || "closed",
-    pending: live ? live.pending.size : 0,
-  };
 }
 
 // ---- API routes --------------------------------------------------------------------
@@ -264,7 +245,7 @@ route("POST", "/api/notify-test", async () => ({ ok: true, item: notifier.test()
 
 // The tray asks the open window to show a conversation (a clicked notification).
 route("POST", "/api/focus", async ({ body }) => {
-  if (!/^[\w-]+$/.test(String(body?.sessionId || ""))) throw new HttpError(400, "bad session id");
+  if (!/^[\w-][\w~-]*$/.test(String(body?.sessionId || ""))) throw new HttpError(400, "bad session id");
   broadcast("focus.session", { sessionId: body.sessionId });
   return { ok: true };
 });
@@ -410,6 +391,7 @@ route("POST", "/api/profile/switch", async ({ body }) => {
 route("GET", "/api/config", async () => ({
   version: PACKAGE.version,
   defaults: config.defaults,
+  defaultAgent: agents.defaultAgent,
   configFile: config.file,
   workspaceRoot: workspaceRoot(),
   defaultCwd: config.defaultCwd,
@@ -433,109 +415,8 @@ route("PUT", "/api/prefs", async ({ body }) => {
   return store.data.prefs;
 });
 
-route("GET", "/api/catalog", async ({ query }) => catalog.get(query.get("cwd") || config.defaultCwd, { force: query.get("force") === "1" }));
-
-route("GET", "/api/sessions", async ({ query }) => {
-  const dir = query.get("cwd") || undefined;
-  const infos = await listSessions({ dir, limit: Number(query.get("limit") || 300), includeWorktrees: true }).catch(() => []);
-  const seen = new Set(infos.map((info) => info.sessionId));
-  const list = infos.map(normalizeSessionInfo);
-  // Draft/new sessions that are alive but have no transcript yet.
-  for (const live of manager.sessions.values()) {
-    if (seen.has(live.id) || (dir && live.cwd !== dir)) continue;
-    if (!live.alive && !live.buffer.length && !live.meta.title) continue; // untouched draft
-    list.push({
-      id: live.id,
-      // not in the transcript list yet: name it from the first message until the model title arrives
-      title: live.meta.title || deriveTitle(live.buffer.find((entry) => entry.msg.type === "wh_user_message")?.msg.text),
-      cwd: live.cwd, lastModified: live.lastActive, state: live.state,
-      pending: live.pending.size, pinned: false, archived: false, draft: true,
-    });
-  }
-  list.sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
-  return { sessions: list };
-});
-
-route("POST", "/api/sessions", async ({ body }) => {
-  const scratch = Boolean(body.meta?.scratch);
-  const cwd = scratch ? workspaceRoot() : resolve(body.cwd || config.defaultCwd);
-  if (scratch) await mkdir(cwd, { recursive: true });
-  const info = await stat(cwd).catch(() => null);
-  if (!info?.isDirectory()) throw new HttpError(400, `cwd is not a directory: ${cwd}`);
-  const created = manager.create({ cwd, meta: { ...(body.meta || {}) } });
-  if (!scratch) store.touchProject(cwd);
-  if (body.start) await created.start();
-  return created.summary();
-});
-
-/** cwd recorded in a transcript, read from its first few MB (the SDK only looks at the head chunk). */
-async function transcriptCwd(id) {
-  const root = join(cfiles.configDir(), "projects");
-  let folders;
-  try {
-    folders = await readdir(root, { withFileTypes: true });
-  } catch {
-    return undefined;
-  }
-  const size = 4 * 1024 * 1024;
-  for (const folder of folders) {
-    let handle;
-    try {
-      handle = await open(join(root, folder.name, `${id}.jsonl`), "r");
-      const { buffer, bytesRead } = await handle.read(Buffer.alloc(size), 0, size, 0);
-      const match = /"cwd":"((?:[^"\\]|\\.)*)"/.exec(buffer.toString("utf8", 0, bytesRead));
-      if (match) return JSON.parse(`"${match[1]}"`);
-    } catch { /* not in this project folder */ } finally {
-      await handle?.close();
-    }
-  }
-  return undefined;
-}
-
-route("GET", "/api/sessions/([^/]+)", async ({ params, query }) => {
-  const [id] = params;
-  const cwd = query.get("cwd") || undefined;
-  const live = manager.get(id);
-  let history = [];
-  let info = null;
-  try {
-    history = await getSessionMessages(id, { dir: cwd, includeSystemMessages: true });
-  } catch { /* draft or no transcript */ }
-  try {
-    info = await getSessionInfo(id, { dir: cwd });
-  } catch { /* ignore */ }
-  // The list can lack a cwd (e.g. the first transcript line is a huge image), so the client falls back to a
-  // folder the transcript does not live in. Look the session up by id alone and recover its cwd from the file.
-  let recoveredCwd;
-  if (cwd && !history.length && !info) {
-    try { history = await getSessionMessages(id, { includeSystemMessages: true }); } catch { /* draft or no transcript */ }
-    try { info = await getSessionInfo(id); } catch { /* ignore */ }
-    if (history.length || info) recoveredCwd = await transcriptCwd(id);
-  }
-  const meta = { ...store.sessionMeta(id), ...(live?.meta || {}) };
-  const entries = live
-    ? live.buffer.filter((entry) => entry.msg.type !== "stream_event" || entry.seq > live.seq - 80)
-    : [];
-  return {
-    id,
-    cwd: info?.cwd || live?.cwd || recoveredCwd || cwd || config.defaultCwd,
-    info: info ? normalizeSessionInfo(info) : null,
-    meta,
-    history,
-    live: live ? live.summary() : null,
-    outbox: live ? undefined : manager.outboxView?.(id) || null, // messages waiting for a session the server has not opened
-    buffer: entries.slice(-800),
-    seq: live?.seq || 0,
-  };
-});
-
-route("GET", "/api/sessions/([^/]+)/subagent/([^/]+)", async ({ params, query }) => {
-  const [id, agentId] = params;
-  const messages = await getSubagentMessages(id, agentId, { dir: query.get("cwd") || undefined });
-  return { messages };
-});
-
-route("GET", "/api/sessions/([^/]+)/subagents", async ({ params, query }) => ({ agents: await listSubagents(params[0], { dir: query.get("cwd") || undefined }) }));
+const agentRoutes = createAgentRoutes({ config, agents, manager, store, HttpError, workspaceRoot });
+agentRoutes.register(route);
 
 /**
  * A session object made from an id alone (after a restart) is assumed to have a transcript, so its process resumes it.
@@ -543,7 +424,7 @@ route("GET", "/api/sessions/([^/]+)/subagents", async ({ params, query }) => ({ 
  * the first start and start it fresh with that id instead.
  */
 function checkTranscript(target) {
-  if (target.alive || !target.persisted) return undefined;
+  if ((target.agentId && target.agentId !== "claude") || target.alive || !target.persisted) return undefined;
   // One check per session object, shared by callers that arrive together (the outbox and a send from the page).
   target.transcriptCheck ||= lookForTranscript(target);
   return target.transcriptCheck;
@@ -607,7 +488,7 @@ route("POST", "/api/sessions/([^/]+)/respond", async ({ params, body }) => {
 });
 
 route("POST", "/api/sessions/([^/]+)/meta", async ({ params, body }) => {
-  const id = params[0];
+  const { id } = agents.forSession(params[0]);
   const live = manager.get(id);
   if (live) Object.assign(live.meta, body.patch || {});
   await store.patchSessionMeta(id, body.patch || {});
@@ -622,55 +503,18 @@ route("POST", "/api/sessions/([^/]+)/restart", async ({ params, body }) => {
 });
 
 route("POST", "/api/sessions/([^/]+)/close", async ({ params }) => {
-  manager.get(params[0])?.close();
-  return { ok: true };
-});
-
-route("POST", "/api/sessions/([^/]+)/rename", async ({ params, body }) => {
-  const id = params[0];
-  const title = String(body.title || "").trim();
-  if (!title) throw new HttpError(400, "title required");
-  try {
-    await renameSession(id, title, { dir: body.cwd });
-  } catch {
-    await store.patchSessionMeta(id, { title }); // draft without transcript yet
-  }
-  const live = manager.get(id);
-  if (live) live.meta.title = title;
-  manager.emit("sessions.changed");
-  return { ok: true };
-});
-
-route("POST", "/api/sessions/([^/]+)/tag", async ({ params, body }) => {
-  await tagSession(params[0], body.tag || null, { dir: body.cwd });
-  manager.emit("sessions.changed");
+  manager.get(agents.forSession(params[0]).id)?.close();
   return { ok: true };
 });
 
 route("POST", "/api/sessions/([^/]+)/pin", async ({ params, body }) => {
-  await store.setPinned(params[0], Boolean(body.pinned));
+  await store.setPinned(agents.forSession(params[0]).id, Boolean(body.pinned));
   manager.emit("sessions.changed");
   return { ok: true };
 });
 
 route("POST", "/api/sessions/([^/]+)/archive", async ({ params, body }) => {
-  await store.setArchived(params[0], Boolean(body.archived));
-  manager.emit("sessions.changed");
-  return { ok: true };
-});
-
-route("POST", "/api/sessions/([^/]+)/fork", async ({ params, body }) => {
-  const result = await forkSession(params[0], { dir: body.cwd, upToMessageId: body.upToMessageId, title: body.title });
-  manager.emit("sessions.changed");
-  return result;
-});
-
-route("DELETE", "/api/sessions/([^/]+)", async ({ params, query }) => {
-  const id = params[0];
-  manager.remove(id); // also ends the streams attached to it
-  await deleteSession(id, { dir: query.get("cwd") || undefined }).catch(() => {});
-  // A wrong/missing cwd makes the call above a silent no-op; delete by id alone if the transcript is still there.
-  if (await getSessionInfo(id).catch(() => null)) await deleteSession(id).catch(() => {});
+  await store.setArchived(agents.forSession(params[0]).id, Boolean(body.archived));
   manager.emit("sessions.changed");
   return { ok: true };
 });
@@ -719,7 +563,7 @@ route("GET", "/api/usage-summary", async () => {
 
 // ---- extension routes + feature discovery -------------------------------------------
 // Drop a module in server/lib/routes/*.mjs exporting default ({route, config, manager, catalog, store, ...}) => void
-const routeCtx = { route, config, manager, catalog, store, HttpError, fsgit, cfiles, runClaudeCli, session, sendTo, stat, resolve, join, homedir };
+const routeCtx = { route, config, agents, manager, catalog, store, HttpError, fsgit, cfiles, runClaudeCli, session, sendTo, stat, resolve, join, homedir };
 const routesDir = join(HERE, "lib", "routes");
 for (const file of (await readdir(routesDir).catch(() => [])).filter((name) => name.endsWith(".mjs")).sort()) {
   try {
@@ -755,7 +599,7 @@ function broadcast(event, data) {
 }
 // After the first reply, name the session with a short model-written title (unless it already has a name).
 manager.on("session.first-result", async (live) => {
-  if (!config.autoTitle) return;
+  if (!config.autoTitle || (live.agentId && live.agentId !== "claude")) return;
   try {
     const info = await getSessionInfo(live.id); // by id only: a cwd that is spelled differently (8.3 names) finds nothing
     if (!info || info.customTitle || store.sessionMeta(live.id).title || !info.firstPrompt) return;
@@ -785,7 +629,7 @@ function handleGlobalEvents(req, res) {
 }
 
 function handleSessionStream(req, res, id, after) {
-  const target = manager.get(id);
+  const target = manager.get(agents.forSession(id).id);
   sseHeaders(res);
   if (!target) {
     sseWrite(res, "gone", {});
@@ -868,7 +712,7 @@ const server = createServer(async (req, res) => {
     json(res, 405, { error: "method not allowed" });
   } catch (error) {
     const status = error.status || 500;
-    if (status >= 500) console.error(`[any-agent-gui] ${req.method} ${req.url}: ${error.stack || error}`);
+    if (status >= 500 && status !== 501) console.error(`[any-agent-gui] ${req.method} ${req.url}: ${error.stack || error}`);
     json(res, status, { error: error.message || "unexpected error" });
   }
 });
@@ -900,6 +744,7 @@ server.listen(PORT, HOST, () => {
 
 async function shutdown() {
   manager.closeAll();
+  await agents.shutdown().catch(() => {});
   await store.save();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();

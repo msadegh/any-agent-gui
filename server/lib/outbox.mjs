@@ -26,7 +26,7 @@ export const INTERRUPTED_SEND =
 const NOTICE_TTL_MS = 12 * 60 * 60_000;
 const KEEP_IDLE_MS = 2 * 24 * 60 * 60_000; // a box that only remembers a setting (switch off, a run of continues) goes after this
 const BUSY = ["running", "starting", "requires_action"];
-const ID = /^[A-Za-z0-9_-]{1,80}$/;
+const ID = /^[A-Za-z0-9_-][A-Za-z0-9_~-]{0,79}$/;
 
 const cleanItem = (item) =>
   item && typeof item.id === "string" && (item.text || item.images?.length)
