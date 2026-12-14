@@ -125,8 +125,9 @@ the Claude connection profile closes only Claude sessions.
   notifications, a handler for requests *from* the agent (answer each one, `-32601` for unknown methods), a stderr ring
   buffer, and `close()`: end stdin, wait, then SIGTERM and SIGKILL by PID. Never `pkill`.
 - Process model: one process per agent for `acp` and `codex` (each carries many sessions; every message names its
-  session), one process per agent and project folder for `zcode`. Processes start on first use, stop after
-  `agentIdleMinutes` (default 15) without a live session, and stop with the server. If one dies, its sessions get a
+  session), one process per agent and project folder for `zcode`. Processes start on first use. Every use (a live
+  session, or a list, catalog or history request) restarts the process's idle timer; it stops after
+  `agentIdleMinutes` (default 15) with no live session and no use, and with the server. If one dies, its sessions get a
   `wh_error` and `wh_closed`, and the next message starts it again.
 
 ### Routes
@@ -184,7 +185,16 @@ generic card (input as JSON, output as text).
 | `Task` / `Agent` | `subagent_type`, `description`, `prompt` |
 | `AskUserQuestion`, `ExitPlanMode` | as in Claude Code |
 
-A new card for unified diffs (`ApplyPatch`, Codex file changes) is part of step 4.
+Patch-style edits have no old and new strings for the `Edit` card. Drivers send them as one tool, `ApplyPatch`:
+
+```js
+{ files: [{ file_path, kind: "add" | "update" | "delete" | "move", diff?, content?, move_path? }],  // one entry per file
+  patch_text? }                                    // the patch as the agent sent it, when it is not split into files
+```
+
+`diff` holds unified-diff hunks without file headers, and `content` the whole new file for `add`. A single added file
+can go to the `Write` card instead. Until the unified-diff card of step 4 exists, `ApplyPatch` shows on the generic
+card.
 
 ## Approvals and questions
 
@@ -212,7 +222,8 @@ Questions (`AskUserQuestion`, plan approval) use the same card kinds as Claude (
 
 Agents can be set to approve everything themselves (for example `toolPermission: "always-proceed"` in Antigravity's
 settings). The driver reports that in `capabilities.approvals` when it can tell, so the interface can say why no approval
-ever appears.
+ever appears. When it cannot (the setting lives in the agent's own files, perhaps behind a wrapper), the agent's config
+can say so: `options.approvals: "auto"`.
 
 ## Capabilities
 
@@ -298,10 +309,19 @@ The catalog repeats them for the folder, and every session summary carries its a
   plan-mode questions as `item/tool/requestUserInput` (→ `AskUserQuestion`).
 - Usage: `thread/tokenUsage/updated` (`total`, `last`, `modelContextWindow`). Errors with `willRetry: true` are a
   "reconnecting" state, not a failure.
-- Modes: `approvalPolicy` (`untrusted`, `on-request`, `never`) with `sandbox` (`read-only`, `workspace-write`,
-  `danger-full-access`). Where Codex's sandbox cannot start (Linux without unprivileged user namespaces, for example
-  Ubuntu with AppArmor's restriction on), every sandboxed command fails; offer `danger-full-access` with an approval
-  policy there (the driver can check with `--print-startup-config` or the `configWarning` at start).
+- Modes: Codex combines an `approvalPolicy` (`untrusted`, `on-request`, `never`) with a `sandbox` (`read-only`,
+  `workspace-write`, `danger-full-access`). The interface has one mode picker, so the driver offers presets:
+
+  | Preset | Label | `approvalPolicy` | `sandbox` | Without a working sandbox |
+  |---|---|---|---|---|
+  | `read-only` | Read only | `untrusted` | `read-only` | not offered |
+  | `ask` | Ask | `untrusted` | `workspace-write` | `danger-full-access` |
+  | `auto` | Auto | `on-request` | `workspace-write` | `danger-full-access` |
+  | `full` | Full access | `never` | `danger-full-access` | `danger-full-access` |
+
+  Codex's sandbox cannot start on Linux without unprivileged user namespaces (for example Ubuntu with AppArmor's
+  restriction on): every sandboxed command fails there, and Codex says so in a `configWarning` at start. The driver
+  then uses the last column.
 
 ### ZCode
 
