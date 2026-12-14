@@ -69,7 +69,9 @@ const EXTRA_EFFORTS = { minimal: "Minimal", none: "None", ultra: "Ultra", disabl
 /** Effort levels the current model supports (all of them when the catalog does not say). */
 export function effortLevelsFor(modelId) {
   const levels = currentModelInfo(modelId)?.supportedEffortLevels;
-  const known = EFFORTS.filter((effort) => !effort.id || !levels || levels.includes(effort.id));
+  // "Auto" leaves the choice to Claude Code; another agent that lists its levels has no such setting.
+  const auto = isClaude() || !levels;
+  const known = EFFORTS.filter((effort) => (effort.id ? !levels || levels.includes(effort.id) : auto));
   const other = (levels || []).filter((level) => !EFFORTS.some((effort) => effort.id === level));
   return [...known, ...other.map((level) => ({ id: level, title: () => t(EXTRA_EFFORTS[level] || level) }))];
 }
