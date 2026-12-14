@@ -61,9 +61,24 @@ export function agentLabel(agentId) {
   return agentById(agentId)?.label || (agentId === CLAUDE || !agentId ? "Claude Code" : agentId);
 }
 
+export function driverOf(agentId) {
+  return agentById(agentId)?.driver || (agentId === CLAUDE || !agentId ? CLAUDE : "");
+}
+
+/** True while a session has never been started, persisted or sent a message (still on the welcome screen). */
+export function isUntouchedSession(id = app.currentId) {
+  if (!id) return false;
+  const conv = app.convs.get(id);
+  if (!conv || conv.items.length) return false;
+  const live = app.live.get(id);
+  if (live?.alive || (live?.state && live.state !== "closed") || live?.init || live?.seq) return false;
+  if (live?.meta?.persisted || conv.meta?.persisted || live?.outbox?.items?.length) return false;
+  return !app.sessions.some((entry) => entry.id === id && !entry.draft);
+}
+
 /** A small round badge with the agent's icon in its colour; with `label`, its name follows. */
 export function agentBadge(agentId, { label = false, size = 12 } = {}) {
-  const driver = agentById(agentId)?.driver || (agentId === CLAUDE ? CLAUDE : "");
+  const driver = driverOf(agentId);
   return h(
     "span.agent-badge",
     { "data-driver": driver, title: agentLabel(agentId) },

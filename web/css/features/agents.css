@@ -44,6 +44,19 @@
 .sb-new-agent { flex: none; inline-size: 32px; padding: 0; justify-content: center; background: transparent; border: 0; color: var(--text-3); border-radius: var(--radius); }
 .sb-new-agent:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
 
+/* ---- welcome screen: agent mark and agent pill ---- */
+.welcome-mark[data-driver] { color: var(--text-3); }
+.welcome-mark[data-driver="claude"] { color: var(--agent-claude); }
+.welcome-mark[data-driver="codex"] { color: var(--agent-codex); }
+.welcome-mark[data-driver="acp"] { color: var(--agent-acp); }
+.welcome-mark[data-driver="zcode"] { color: var(--agent-zcode); }
+.welcome-pills { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.welcome-agent { display: inline-flex; align-items: center; gap: 6px; padding-block: 4px; padding-inline: 8px 12px; border-radius: 99px; color: var(--text-2); font-size: .85em; border: 1px solid var(--line); max-inline-size: 260px; }
+.welcome-agent:hover { background: var(--surface-3); color: var(--text); }
+.welcome-agent .agent-badge { flex: 0 1 auto; min-inline-size: 0; }
+.welcome-agent .agent-dot { inline-size: 16px; block-size: 16px; }
+.welcome-agent:hover .agent-name { color: var(--text); }
+
 /* ---- composer note ---- */
 .cmp-agent-note { display: flex; align-items: flex-start; gap: 6px; padding: 2px 4px 8px; font-size: .78em; color: var(--text-3); }
 .cmp-agent-note .icon { flex: none; margin-top: 2px; }

@@ -5,6 +5,7 @@ import { t } from "../core/i18n.js";
 import { app } from "../core/state.js";
 import { api } from "../core/api.js";
 import * as session from "../session.js";
+import { agentById, agentOf, isUntouchedSession } from "../core/agents.js";
 import { pickFolder } from "./folder-picker.js";
 
 /** Ask the OS for a folder. Returns a path, null (cancelled) or undefined (no native dialog available). */
@@ -25,20 +26,26 @@ export async function chooseFolder(start = app.currentCwd) {
   return pickFolder(start);
 }
 
-export async function openFolderAsSession() {
+function keepEmptyAgent() {
+  if (!isUntouchedSession()) return {};
+  const agentId = agentOf();
+  return agentById(agentId)?.available ? { agentId } : {};
+}
+
+export async function openFolderAsSession(meta = keepEmptyAgent()) {
   const dir = await chooseFolder();
-  if (dir) await session.newSession({ cwd: dir });
+  if (dir) await session.newSession({ cwd: dir, meta });
 }
 
 export function openProjectMenu(anchor, options = {}) {
   const recents = (app.config?.recentProjects || [])
     .filter((path) => !session.isScratchCwd(path))
     .slice(0, 6)
-    .map((path) => ({ label: baseName(path), icon: "folder", hint: path === app.currentCwd ? "✓" : "", onClick: () => session.newSession({ cwd: path }) }));
+    .map((path) => ({ label: baseName(path), icon: "folder", hint: path === app.currentCwd ? "✓" : "", onClick: () => session.newSession({ cwd: path, meta: keepEmptyAgent() }) }));
   const items = [
     ...(recents.length ? [{ header: t("Recent projects") }, ...recents, "-"] : []),
-    { label: t("Choose folder…"), icon: "folder-open", onClick: () => openFolderAsSession() },
-    { label: t("New folder (default location)"), icon: "plus", onClick: () => session.newSession({ meta: { scratch: true }, cwd: undefined }).catch((error) => toast(errorMessage(error), "error")) },
+    { label: t("Choose folder…"), icon: "folder-open", onClick: () => openFolderAsSession(keepEmptyAgent()) },
+    { label: t("New folder (default location)"), icon: "plus", onClick: () => session.newSession({ meta: { ...keepEmptyAgent(), scratch: true }, cwd: undefined }).catch((error) => toast(errorMessage(error), "error")) },
   ];
   return menu(anchor, items, { placement: options.placement || "bottom-start", width: 280 });
 }

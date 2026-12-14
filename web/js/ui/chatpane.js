@@ -8,6 +8,8 @@ import { ChatView } from "../chat/view.js";
 import { renderRequest } from "../chat/requests.js";
 import { isBusy } from "../chat/reducer.js";
 import * as session from "../session.js";
+import { CLAUDE, agentBadge, agentLabel, agentOf, defaultAgentId, driverIcon, driverOf, multiAgent } from "../core/agents.js";
+import { openWelcomeAgentMenu } from "./agent-menu.js";
 import { mountComposer } from "./composer.js";
 
 export function mountChat(chatRoot, dockRoot) {
@@ -23,7 +25,7 @@ export function mountChat(chatRoot, dockRoot) {
     if (status.ok) banner.append(h("button.btn.small.primary", { type: "button", onclick: () => import("./login-dialog.js").then((m) => m.openLoginDialog()) }, t("Sign in")));
     banner.append(h("button.btn.small", { type: "button", onclick: () => import("./settings.js").then((m) => m.openSettings("connection")) }, t("Open connection settings")));
     notice.replaceChildren(banner);
-    notice.classList.remove("hidden");
+    notice.classList.toggle("hidden", (app.currentId ? agentOf() : defaultAgentId()) !== CLAUDE);
   }).catch(() => {});
   const loadingEl = h("div.chat-loading.hidden", h("span.spinner"));
   chatRoot.append(welcome, loadingEl);
@@ -110,11 +112,29 @@ export function mountChat(chatRoot, dockRoot) {
     if (empty) fillWelcome();
   }
 
-  // Greeting + project chip + a few starting points; rebuilt on language/project change.
+  // Greeting + project/agent chips + a few starting points; rebuilt on language/project/agent change.
   function fillWelcome() {
     const cwd = app.currentCwd || app.config?.defaultCwd || "";
+    const agentId = app.currentId ? agentOf() : defaultAgentId();
+    notice.classList.toggle("hidden", !notice.childElementCount || agentId !== CLAUDE);
+    const driver = driverOf(agentId);
+    const mark = welcome.querySelector(".welcome-mark");
+    if (mark) {
+      mark.dataset.driver = driver;
+      mark.replaceChildren(icon(driverIcon(driver), 30));
+    }
     const projectButton = welcome.querySelector(".welcome-project");
     if (projectButton) projectButton.querySelector("span").textContent = session.isScratchCwd(cwd) ? t("New folder") : baseName(cwd);
+    const agentButton = welcome.querySelector(".welcome-agent");
+    if (agentButton) {
+      const several = multiAgent();
+      agentButton.classList.toggle("hidden", !several);
+      if (several) {
+        agentButton.title = t("Choose agent");
+        agentButton.setAttribute("aria-label", `${t("Choose agent")}: ${agentLabel(agentId)}`);
+        agentButton.replaceChildren(agentBadge(agentId, { label: true, size: 11 }), icon("chevron-down", 12));
+      }
+    }
     quickHost.replaceChildren(...quickStarts().map((item) => h("button.quick-pill", { type: "button", onclick: () => bus.emit("composer:fill", item.prompt) }, item.label)));
   }
 
@@ -152,7 +172,9 @@ export function mountChat(chatRoot, dockRoot) {
     loadingEl.classList.toggle("hidden", !loading);
     renderWelcome();
   });
-  bus.on("prefs", () => view.sync());
+  bus.on("agents", renderWelcome);
+  bus.on("meta", (id) => { if (id === app.currentId) renderWelcome(); });
+  bus.on("prefs", () => { view.sync(); renderWelcome(); });
   bus.emit("chatview", view); // the split view swaps scroll positions between the two panes
   return view;
 }
@@ -171,7 +193,11 @@ function buildWelcome() {
     "div.welcome",
     h("div.welcome-mark", icon("sparkles", 30)),
     h("h1", t("What should we work on?")),
-    h("button.welcome-project", { type: "button", title: t("Change project folder"), onclick: (event) => { const anchor = event.currentTarget; import("./project-menu.js").then((m) => m.openProjectMenu(anchor, { placement: "bottom-start" })); } }, icon("folder", 14), h("span", ""), icon("chevron-down", 12)),
+    h(
+      "div.welcome-pills",
+      h("button.welcome-project", { type: "button", title: t("Change project folder"), onclick: (event) => { const anchor = event.currentTarget; import("./project-menu.js").then((m) => m.openProjectMenu(anchor, { placement: "bottom-start" })); } }, icon("folder", 14), h("span", ""), icon("chevron-down", 12)),
+      h("button.welcome-agent.hidden", { type: "button", title: t("Choose agent"), "aria-label": t("Choose agent"), onclick: (event) => openWelcomeAgentMenu(event.currentTarget) }),
+    ),
   );
 }
 
