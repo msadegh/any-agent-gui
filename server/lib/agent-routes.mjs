@@ -89,7 +89,19 @@ export function createAgentRoutes({
 
   async function listForAgent(entry, { dir, limit, force }) {
     if (!entry.available || !entry.instance?.listSessions) return [];
-    const cacheable = entry.id !== "claude" && listCacheMs > 0;
+    if (entry.id === "claude") {
+      try {
+        const raw = await entry.instance.listSessions({ cwd: dir, limit });
+        return (Array.isArray(raw) ? raw : []).map((item) => ({
+          ...item,
+          agentId: "claude",
+          sessionId: agents.publicId("claude", item.sessionId),
+        }));
+      } catch {
+        return [];
+      }
+    }
+    const cacheable = listCacheMs > 0;
     const key = `${entry.id}\0${dir || ""}\0${limit}`;
     const cached = listCache.get(key);
     if (cacheable && !force && cached?.fresh && Date.now() - cached.at < listCacheMs) {
@@ -317,7 +329,7 @@ export function createAgentRoutes({
       throw new UnsupportedError("delete", agent?.label || agentId);
     }
     const dir = cwd || manager.get(id)?.cwd;
-    await manager.remove(id);
+    manager.remove(id); // also ends the streams attached to it
     await driver.remove(nativeId, { cwd: dir });
     invalidateListCache(agentId);
     manager.emit("sessions.changed");

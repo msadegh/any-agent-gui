@@ -201,12 +201,15 @@ function makeFakeDriverFactory({
   return { createDriver, records, calls };
 }
 
-function stubClaudeDriver(claudeSessions = []) {
+function stubClaudeDriver(claudeSessions = [], { delayMs = 0, failList = false } = {}) {
   const fn = () => ({
     capabilities: { claudeOnly: true, rename: true, delete: true, fork: true },
     createSession: () => { throw new Error("use SessionManager ClaudeSession"); },
-    listSessions: async ({ cwd } = {}) =>
-      (cwd ? claudeSessions.filter((s) => s.cwd === cwd) : claudeSessions).map((s) => ({ ...s, agentId: "claude" })),
+    listSessions: async ({ cwd } = {}) => {
+      if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+      if (failList) throw new Error("claude list failed");
+      return (cwd ? claudeSessions.filter((s) => s.cwd === cwd) : claudeSessions).map((s) => ({ ...s, agentId: "claude" }));
+    },
     history: async () => [],
     info: async (id) => claudeSessions.find((s) => s.sessionId === id) || null,
     catalog: async ({ cwd }) => ({ models: [{ value: "sonnet" }], cwd, agentId: "claude", capabilities: { claudeOnly: true } }),
@@ -237,6 +240,7 @@ function fakeClaudeQueries() {
 
 async function setupHarness({
   claudeSessions = [],
+  claudeOpts = {},
   fakeOpts = {},
   extraAgents = {},
   extraDrivers = {},
@@ -261,7 +265,7 @@ async function setupHarness({
     store,
     manager,
     drivers: {
-      claude: stubClaudeDriver(claudeSessions),
+      claude: stubClaudeDriver(claudeSessions, claudeOpts),
       fake: fake.createDriver,
       ...extraDrivers,
     },
@@ -506,4 +510,51 @@ test("switching the Claude profile closes Claude sessions but leaves other agent
 
   await agents.shutdown();
   assert.equal(fake.calls.shutdown, 1);
+});
+
+test("Claude listSessions is never cut short by listTimeoutMs (only error → []), and deleteSession does not await process exit", async () => {
+  const cwd = "/proj/slow-claude";
+  const slowFake = makeFakeDriverFactory({
+    slowListMs: 120,
+    initialSessions: [{ sessionId: "slow_1", cwd, firstPrompt: "slow fake", lastModified: 3000 }],
+  });
+
+  // 1. Claude takes 90ms while listTimeoutMs is 30ms: Claude still returns its full list, slow non-Claude times out to [].
+  const { dir, manager, routes } = await setupHarness({
+    claudeSessions: [{ sessionId: "claude-slow-1", cwd, firstPrompt: "Large Claude project", lastModified: 2000 }],
+    claudeOpts: { delayMs: 90 },
+    extraAgents: { slow: { driver: "slow", label: "Slow" } },
+    extraDrivers: { slow: slowFake.createDriver },
+    listTimeoutMs: 30,
+  });
+  const listed = await routes.listSessions({ cwd });
+  assert.deepEqual(listed.sessions.map((s) => s.id), ["claude-slow-1"]);
+
+  // 2. When Claude's listSessions errors, it falls back cleanly to [].
+  const failingClaude = await setupHarness({
+    claudeOpts: { failList: true },
+    fakeOpts: { initialSessions: [{ sessionId: "ok_1", cwd, firstPrompt: "ok", lastModified: 1000 }] },
+  });
+  const afterError = await failingClaude.routes.listSessions({ cwd });
+  assert.deepEqual(afterError.sessions.map((s) => s.id), ["fake~ok_1"]);
+
+  // 3. deleteSession triggers manager.remove(id) without awaiting slow process exit.
+  const created = await routes.createSession({ cwd: dir, meta: { agentId: "fake" }, start: true });
+  const live = manager.get(created.id);
+  let releaseExit;
+  live.onClose = () => new Promise((resolve) => {
+    releaseExit = resolve;
+    setTimeout(resolve, 2_000).unref();
+  });
+  let detached = false;
+  live.on("detached", () => { detached = true; });
+
+  const t0 = Date.now();
+  await routes.deleteSession(created.id, { cwd: dir });
+  const elapsed = Date.now() - t0;
+
+  assert.equal(detached, true, "session stream was detached immediately");
+  assert.equal(manager.get(created.id), undefined);
+  assert.ok(elapsed < 500, `deleteSession did not wait for the 2s process exit (took ${elapsed}ms)`);
+  releaseExit?.();
 });
