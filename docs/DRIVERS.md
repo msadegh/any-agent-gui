@@ -88,7 +88,7 @@ export function createDriver(agent, deps) {   // deps: { config, store, manager,
     listSessions({ cwd, limit }) → SessionInfo[],    // the sidebar; filter by cwd here if the agent does not
     history(id, { cwd }) → message[],                // the transcript, as SDK-shaped messages
     info(id, { cwd }) → SessionInfo | null,
-    catalog({ cwd }) → Catalog,                      // models, efforts, permission modes, commands, MCP, account
+    catalog({ cwd, force }) → Catalog,               // models, efforts, permission modes, commands, MCP, account
     rename?(id, title, { cwd }), remove?(id, { cwd }), fork?(id, { cwd, upToMessageId }),
     test() → { ok, version?, error? },               // Settings → Agents "Test"; never a model call
     shutdown(),                                      // stop every child process it started
@@ -113,6 +113,10 @@ native session, send a user message, cancel, apply controls, answer requests.
 - `control(op, args)` supports `setModel`, `setPermissionMode` and `setEffort` (re-applied by the driver after every
   resume, because some agents forget them), plus `models` and `commands`, and `context` or `usage` where the agent
   reports them. Any other op throws `"<op> is not supported by <agent label>"`, which the route returns as 501.
+- State: a message moves `idle` to `running` and a pending request moves `running` to `requires_action`. When the last
+  pending request is answered or cancelled (an interrupt cancels them all) the session goes back to `running`, and a
+  `result` ends `running` or `requires_action` with `idle`. Closing cancels pending requests without passing through
+  `running`.
 - Claude-only fields (`query`, `bin`, `initResult`, `transcriptCheck`) do not exist on `AgentSession`; the code that uses
   them (catalog, updater, the transcript check in `sendTo`) must only run for Claude sessions.
 
@@ -280,6 +284,10 @@ The catalog repeats them for the folder, and every session summary carries its a
   Generic kinds: `read` → `Read`, `edit` → `Edit` or `Write` (no `oldText`), `execute` → `Bash`, `search` → `Grep`,
   `fetch` → `WebFetch`, others → generic.
 - Slash commands come from `available_commands_update` and are sent as prompt text (`/name args`).
+- Catalog: from an open session of the process (one in the same folder first). Without one, the driver opens a
+  `session/new` probe and closes it, at most once per agent process: Antigravity keeps an empty "(untitled)" conversation
+  for every session it creates, even one its list hides. The probe's catalog is kept for the life of the process and
+  refreshed by every session's `config_option_update` and `available_commands_update`; a forced reload probes again.
 
 ### Codex
 
