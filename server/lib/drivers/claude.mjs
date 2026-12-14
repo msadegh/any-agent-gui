@@ -7,44 +7,9 @@ import * as defaultSdk from "@anthropic-ai/claude-agent-sdk";
 import { ClaudeSession } from "../session-manager.mjs";
 import * as defaultCfiles from "../claude-files.mjs";
 import { testProfile } from "../config.mjs";
+import { CLAUDE_CAPABILITIES, CLAUDE_PERMISSION_MODES } from "./claude-capabilities.mjs";
 
-export const CLAUDE_PERMISSION_MODES = Object.freeze([
-  { id: "default", label: "Default", description: "Ask before edits and commands" },
-  { id: "acceptEdits", label: "Accept edits", description: "Allow file edits, ask before commands" },
-  { id: "plan", label: "Plan mode", description: "Read and plan only, no edits or commands" },
-  { id: "auto", label: "Auto", description: "Let Claude classify safe actions" },
-  { id: "dontAsk", label: "Don't ask", description: "Deny anything not already pre-approved" },
-]);
-
-export const CLAUDE_CAPABILITIES = Object.freeze({
-  images: true,
-  files: true,
-  interrupt: true,
-  steer: false,
-  resume: true,
-  fork: true,
-  rename: true,
-  delete: true,
-  rewind: true,
-  models: true,
-  effort: true,
-  permissionModes: CLAUDE_PERMISSION_MODES,
-  approvals: "ask",
-  alwaysAllow: "native",
-  denyWithReason: true,
-  askUser: true,
-  planMode: true,
-  subagents: true,
-  todos: true,
-  usage: true,
-  contextUsage: true,
-  rateLimits: true,
-  cost: true,
-  commands: true,
-  mcpStatus: true,
-  skills: true,
-  claudeOnly: true,
-});
+export { CLAUDE_CAPABILITIES, CLAUDE_PERMISSION_MODES };
 
 /** cwd recorded in a transcript, read from its first few MB (the SDK only looks at the head chunk). */
 export async function transcriptCwd(id, cfiles = defaultCfiles) {
