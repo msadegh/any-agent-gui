@@ -8,6 +8,8 @@ import { shownState } from "../core/outbox.js";
 import { isScratchCwd, newSession, openSession, promptRename, pinSession, archiveSession, deleteSession, forkFrom, promptTag, tagSession } from "../session.js";
 import { openSettings } from "./settings.js";
 import { openSplit } from "../features/split.js";
+import { agentBadge, can, defaultAgentId, isClaude, multiAgent } from "../core/agents.js";
+import { openAgentMenu } from "./agent-menu.js";
 
 
 let filter = "all"; // all | pinned | running | archived
@@ -41,9 +43,20 @@ export function mountSidebar(root) {
     h("div.brand", h("span.brand-mark", icon("sparkles", 16)), h("span", APP_NAME)),
     ibtn("panel-left", t("Hide sidebar"), () => toggleSidebar()),
   );
+  // With more than one agent, the button starts a session with the default one and its side opens the others.
+  const newBtn = h("button.btn.sb-new", { type: "button", onclick: () => newSession({}) });
+  const agentBtn = h("button.btn.sb-new-agent", { type: "button", title: t("New session with another agent"), "aria-label": t("New session with another agent"), onclick: (event) => openAgentMenu(event.currentTarget) }, icon("chevron-down", 14));
+  const newGroup = h("div.sb-new-group", newBtn, agentBtn);
+  const renderNew = () => {
+    const several = multiAgent();
+    newBtn.replaceChildren(icon("plus", 15), h("span", t("New session")), several ? agentBadge(defaultAgentId()) : null);
+    agentBtn.classList.toggle("hidden", !several);
+    newGroup.classList.toggle("split", several);
+  };
+  renderNew();
   const actions = h(
     "div.sb-actions",
-    h("button.btn.sb-new", { type: "button", onclick: () => newSession({}) }, icon("plus", 15), h("span", t("New session"))),
+    newGroup,
     h("div.sb-search", icon("search", 14), search),
   );
   const foot = h("div.sb-foot");
@@ -122,6 +135,7 @@ export function mountSidebar(root) {
       `div.sb-item${session.id === app.currentId ? ".active" : ""}${session.id === app.splitId ? ".in-split" : ""}`,
       { role: "button", tabindex: "0", onclick: (event) => { if (event.altKey) openSplit(session.id, { cwd: session.cwd }); else { openSession(session.id, { cwd: session.cwd }); closeOnNarrow(); } }, onkeydown: (event) => (event.key === "Enter" || event.key === " ") && (event.preventDefault(), event.altKey ? openSplit(session.id, { cwd: session.cwd }) : (openSession(session.id, { cwd: session.cwd }), closeOnNarrow())), oncontextmenu: (event) => { event.preventDefault(); sessionMenu(event.currentTarget, session); } },
       h(`span.sb-dot.${pending ? "requires_action" : state}`),
+      multiAgent() ? agentBadge(session.agentId) : null,
       h("span.sb-title", { dir: "auto", title: session.title }, session.title || t("Untitled session")),
       session.tag ? h("span.sb-tag", { dir: "auto", title: session.tag }, session.tag) : null,
       h("span.sb-sub", formatTime(session.lastModified)),
@@ -131,19 +145,21 @@ export function mountSidebar(root) {
   }
 
   function sessionMenu(anchor, session) {
+    // Tags and the resume command are Claude Code's; fork and delete only when the session's agent can.
+    const claude = isClaude(session.id);
     menu(anchor, [
       { label: t("Rename"), icon: "edit", onClick: () => promptRename(session.id) },
       { label: session.pinned ? t("Unpin") : t("Pin"), icon: "pin", onClick: () => pinSession(session.id, !session.pinned) },
       { label: session.archived ? t("Unarchive") : t("Archive"), icon: "archive", onClick: () => archiveSession(session.id, !session.archived) },
       { label: t("Open in split view"), icon: "panel-right", onClick: () => openSplit(session.id, { cwd: session.cwd }) },
-      { label: t("Fork"), icon: "split", onClick: () => forkFrom(session.id) },
-      { label: session.tag ? t("Change tag…") : t("Add tag…"), icon: "tag", onClick: () => promptTag(session.id) },
-      session.tag ? { label: t("Remove tag"), icon: "x", onClick: () => tagSession(session.id, null) } : null,
+      can("fork", session.id) ? { label: t("Fork"), icon: "split", onClick: () => forkFrom(session.id) } : null,
+      claude ? { label: session.tag ? t("Change tag…") : t("Add tag…"), icon: "tag", onClick: () => promptTag(session.id) } : null,
+      claude && session.tag ? { label: t("Remove tag"), icon: "x", onClick: () => tagSession(session.id, null) } : null,
       "-",
       { label: t("Copy session ID"), icon: "copy", onClick: () => copyText(session.id) },
-      { label: t("Copy resume command"), icon: "terminal", onClick: () => copyText(`${app.config?.cli || "claude"} --resume ${session.id}`) },
-      "-",
-      { label: t("Delete"), icon: "trash", danger: true, onClick: () => deleteSession(session.id) },
+      claude ? { label: t("Copy resume command"), icon: "terminal", onClick: () => copyText(`${app.config?.cli || "claude"} --resume ${session.id}`) } : null,
+      can("delete", session.id) ? "-" : null,
+      can("delete", session.id) ? { label: t("Delete"), icon: "trash", danger: true, onClick: () => deleteSession(session.id) } : null,
     ], { placement: "bottom-end" });
   }
 
@@ -164,10 +180,11 @@ export function mountSidebar(root) {
   renderList();
   refreshFoot();
   bus.on("sessions", () => { renderFilters(); renderList(); });
+  bus.on("agents", () => { renderNew(); renderList(); });
   bus.on("live", renderList);
   bus.on("split:change", renderList);
   bus.on("current", () => { renderList(); refreshFoot(); });
-  bus.on("prefs", () => { renderList(); });
+  bus.on("prefs", () => { renderNew(); renderList(); });
 }
 
 export const isNarrow = () => window.innerWidth < 1000;

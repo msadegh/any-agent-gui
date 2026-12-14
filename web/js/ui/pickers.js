@@ -5,19 +5,22 @@ import { t } from "../core/i18n.js";
 import { app, bus, setPrefs } from "../core/state.js";
 import * as session from "../session.js";
 import { isModelId, mergeModels, modelFamily, prettyModelName } from "../chat/model-names.js";
+import { capsOf, isClaude } from "../core/agents.js";
 
 // ---- remembered models -------------------------------------------------------------
 // Claude Code lists only the models it knows (and for some plans keeps an older one, e.g. Fable 5.1 on Team plans), so a
-// model you pick with "Custom model…" or that answered you is remembered and listed with the others.
+// model you pick with "Custom model…" or that answered you is remembered and listed with the others. Those are Claude
+// models: other agents list their own, and nothing is remembered for them.
 const MAX_REMEMBERED = 12;
 
 /** The CLI's models plus remembered ones it does not list. */
 export function allModels() {
+  if (!isClaude()) return app.catalog?.models || [];
   return mergeModels(app.catalog?.models || [], app.prefs.customModels || []);
 }
 
 export function rememberModel(id) {
-  if (!isModelId(id) || id === "default") return;
+  if (!isClaude() || !isModelId(id) || id === "default") return;
   const known = (app.catalog?.models || []).some((model) => modelFamily(model.value) === modelFamily(id) || modelFamily(model.resolvedModel) === modelFamily(id));
   if (known) return;
   const current = (app.prefs.customModels || []).find((entry) => entry.id === id);
@@ -60,10 +63,20 @@ const EFFORT_HINTS = {
   max: () => t("Maximum reasoning: slowest and most expensive"),
 };
 
+// Levels other agents use that Claude does not (Codex, ZCode).
+const EXTRA_EFFORTS = { minimal: "Minimal", none: "None", ultra: "Ultra", disabled: "Off", enabled: "On" };
+
 /** Effort levels the current model supports (all of them when the catalog does not say). */
 export function effortLevelsFor(modelId) {
   const levels = currentModelInfo(modelId)?.supportedEffortLevels;
-  return EFFORTS.filter((effort) => !effort.id || !levels || levels.includes(effort.id));
+  const known = EFFORTS.filter((effort) => !effort.id || !levels || levels.includes(effort.id));
+  const other = (levels || []).filter((level) => !EFFORTS.some((effort) => effort.id === level));
+  return [...known, ...other.map((level) => ({ id: level, title: () => t(EXTRA_EFFORTS[level] || level) }))];
+}
+
+/** How an effort level is shown, including the levels only other agents have. */
+export function effortTitle(level) {
+  return EFFORTS.find((effort) => effort.id === level)?.title() || t(EXTRA_EFFORTS[level] || level);
 }
 
 /** Small menu for the reasoning effort, opened from the composer. */
@@ -77,7 +90,7 @@ export function openEffortPicker(anchor) {
       h(
         "button.picker-item",
         { type: "button", onclick: () => { session.setEffort(effort.id); pop.close(); } },
-        h("span.pi-main", h("span.pi-title", effort.title()), h("span.pi-desc", EFFORT_HINTS[effort.id]())),
+        h("span.pi-main", h("span.pi-title", effort.title()), EFFORT_HINTS[effort.id] ? h("span.pi-desc", EFFORT_HINTS[effort.id]()) : null),
         active ? icon("check", 15, "check") : null,
       ),
     );
@@ -133,35 +146,38 @@ export function openModelPicker(anchor) {
       ),
     );
   }
-  body.append(
-    h("button.picker-item", { type: "button", onclick: async () => {
-      pop.close();
-      const id = await promptDialog({ title: t("Custom model"), label: t("Model ID or alias (e.g. claude-sonnet-5-5)"), placeholder: "claude-…" });
-      if (id?.trim()) {
-        session.setModel(id.trim());
-        rememberModel(id.trim());
-      }
-    } }, h("span.pi-main", h("span.pi-title", t("Custom model…")), h("span.pi-desc", t("Use any model ID your gateway supports."))), icon("edit", 15)),
-  );
-  const levels = info?.supportedEffortLevels;
-  if (info?.supportsEffort !== false) {
+  const claude = isClaude();
+  if (claude) {
+    body.append(
+      h("button.picker-item", { type: "button", onclick: async () => {
+        pop.close();
+        const id = await promptDialog({ title: t("Custom model"), label: t("Model ID or alias (e.g. claude-sonnet-5-5)"), placeholder: "claude-…" });
+        if (id?.trim()) {
+          session.setModel(id.trim());
+          rememberModel(id.trim());
+        }
+      } }, h("span.pi-main", h("span.pi-title", t("Custom model…")), h("span.pi-desc", t("Use any model ID your gateway supports."))), icon("edit", 15)),
+    );
+  }
+  if (info?.supportsEffort !== false && capsOf()?.effort !== false) {
     body.append(h("div.picker-section", t("Effort")));
     body.append(
       h(
         "div.seg",
         { style: { margin: "2px 10px 6px", flexWrap: "wrap" } },
-        EFFORTS.filter((effort) => !effort.id || !levels || levels.includes(effort.id)).map((effort) =>
+        effortLevelsFor(state.model).map((effort) =>
           h(`button${(state.effort || "") === effort.id ? ".active" : ""}`, { type: "button", onclick: () => { session.setEffort(effort.id); pop.close(); } }, effort.title()),
         ),
       ),
     );
   }
-  if (info?.supportsThinkingOff !== false || state.thinkingEnabled === false) {
+  // Extended thinking, fast mode, ultracode and the advisor are Claude Code settings.
+  if (claude && (info?.supportsThinkingOff !== false || state.thinkingEnabled === false)) {
     const input = h("input", { type: "checkbox", checked: state.thinkingEnabled !== false });
     input.addEventListener("change", () => session.setThinking(input.checked));
     body.append(h("label.switch", { style: { padding: "6px 10px" } }, input, h("span", t("Extended thinking"))));
   }
-  appendSpeedOptions(body, state, info);
+  if (claude) appendSpeedOptions(body, state, info);
   const pop = popover(anchor, body, { placement: "top-start", width: 340, className: "model-popover" });
   return pop;
 }
@@ -207,17 +223,40 @@ function appendSpeedOptions(body, state, info) {
   body.append(h("div.picker-section", t("Speed and extras")), ...rows, h("div.pi-note", t("These use more of your plan or budget: fast mode costs more per token, ultracode and the advisor add model calls.")));
 }
 
+// Other agents name their own modes (docs/DRIVERS.md: capabilities.permissionModes); the icon follows what the id says.
+function modeIcon(id) {
+  if (/plan/.test(id)) return "list";
+  if (/read/.test(id)) return "eye";
+  if (/edit/.test(id)) return "file-diff";
+  if (/full|yolo|bypass|never/.test(id)) return "unlock";
+  if (/auto|guarded/.test(id)) return "zap";
+  return "shield";
+}
+
+/** The permission modes of a session's agent: Claude Code's own, or the ones its agent reports. */
+export function permissionModes(id = app.currentId) {
+  if (isClaude(id)) return PERMISSION_MODES;
+  return (capsOf(id)?.permissionModes || []).map((mode) => ({
+    id: mode.id,
+    icon: modeIcon(mode.id),
+    title: () => t(mode.label || mode.id),
+    desc: () => (mode.description ? t(mode.description) : ""),
+    danger: /full|yolo|bypass/.test(mode.id),
+  }));
+}
+
 export function openModePicker(anchor) {
   const state = session.effective();
+  const claude = isClaude();
   const body = h("div.picker");
   body.append(h("div.picker-section", t("Permission mode")));
-  for (const mode of PERMISSION_MODES) {
+  for (const mode of permissionModes()) {
     body.append(
       h(
         "button.picker-item",
         { type: "button", onclick: async () => {
           pop.close();
-          if (mode.id === "bypassPermissions") {
+          if (claude && mode.id === "bypassPermissions") {
             if (!app.prefs.allowBypass) {
               toast(t("Enable “Allow bypass mode” in Settings → Permissions first."), "error");
               return;
@@ -229,8 +268,8 @@ export function openModePicker(anchor) {
           session.setPermissionMode(mode.id);
         } },
         icon(mode.icon, 16),
-        h("span.pi-main", h("span.pi-title", { style: mode.danger ? { color: "var(--danger)" } : null }, mode.title()), h("span.pi-desc", mode.desc())),
-        state.permissionMode === mode.id ? icon("check", 15, "check") : null,
+        h("span.pi-main", h("span.pi-title", { style: mode.danger ? { color: "var(--danger)" } : null }, mode.title()), mode.desc() ? h("span.pi-desc", mode.desc()) : null),
+        modeInfo(state.permissionMode).id === mode.id ? icon("check", 15, "check") : null,
       ),
     );
   }
@@ -238,6 +277,8 @@ export function openModePicker(anchor) {
   return pop;
 }
 
+/** A mode of the current session's agent by id; its first mode when the id is not one of them. */
 export function modeInfo(id) {
-  return PERMISSION_MODES.find((mode) => mode.id === id) || PERMISSION_MODES[0];
+  const modes = permissionModes();
+  return modes.find((mode) => mode.id === id) || modes[0] || PERMISSION_MODES[0];
 }

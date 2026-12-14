@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerSettingsSection, registerInspectorTab } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { runCli, refreshExtensions, busyButton, statusBadge, sectionTitle, emptyNote, loading, currentScopeLabel, EXT_CHANGED } from "./ext-common.js";
 
 const SCOPE_REMOVABLE = new Set(["local", "project", "user"]);
@@ -291,6 +292,7 @@ registerSettingsSection({
 
 registerInspectorTab({
   id: "mcp", title: "MCP", icon: "plug", order: 40,
+  when: () => isClaude(), // Claude Code's MCP servers
   badge: (ctx) => {
     const servers = app.catalog?.mcp || [];
     return servers.filter((server) => groupOf(server) !== "claudeai" && (server.status === "failed" || server.status === "needs-auth")).length;

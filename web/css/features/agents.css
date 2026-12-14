@@ -1,0 +1,49 @@
+/* Agents: badges that tell sessions of different agents apart, the split New session button, the composer note for
+   agents that approve everything themselves, Settings → Agents, and the ApplyPatch card. */
+
+:root {
+  --agent-claude: var(--accent);
+  --agent-codex: var(--text-2);
+  --agent-acp: var(--info);
+  --agent-zcode: #6d4fc2;
+}
+/* The dark palette is declared twice in tokens.css (media query + explicit attribute); this follows it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --agent-zcode: #a892ee; }
+}
+:root[data-theme="dark"] { --agent-zcode: #a892ee; }
+
+/* ---- badge ---- */
+.agent-badge { --agent: var(--text-3); display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--agent); min-width: 0; }
+.agent-badge[data-driver="claude"] { --agent: var(--agent-claude); }
+.agent-badge[data-driver="codex"] { --agent: var(--agent-codex); }
+.agent-badge[data-driver="acp"] { --agent: var(--agent-acp); }
+.agent-badge[data-driver="zcode"] { --agent: var(--agent-zcode); }
+.agent-dot { display: inline-grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--agent) 14%, transparent); }
+.agent-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+
+.sb-item .agent-badge .agent-dot { inline-size: 16px; block-size: 16px; }
+.sb-item .agent-badge .icon { width: 10px; height: 10px; }
+.tb-agent .agent-dot { inline-size: 15px; block-size: 15px; }
+
+/* ---- New session: the default agent, and the others from the arrow ---- */
+.sb-new-group { display: flex; align-items: stretch; gap: 2px; }
+.sb-new-group .sb-new { flex: 1; min-width: 0; }
+.sb-new .agent-badge { margin-inline-start: auto; }
+.sb-new-agent { flex: none; inline-size: 32px; padding: 0; justify-content: center; background: transparent; border: 0; color: var(--text-3); border-radius: var(--radius); }
+.sb-new-agent:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+
+/* ---- composer note ---- */
+.cmp-agent-note { display: flex; align-items: flex-start; gap: 6px; padding: 2px 4px 8px; font-size: .78em; color: var(--text-3); }
+.cmp-agent-note .icon { flex: none; margin-top: 2px; }
+
+/* ---- Settings → Agents ---- */
+.agent-row { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+.agent-row-head { display: flex; align-items: center; gap: 10px; }
+.agent-row-head .grow { display: flex; flex-direction: column; }
+.agent-driver { font-size: .8em; }
+.agent-caps { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* ---- ApplyPatch card ---- */
+.patch-file { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.patch-file:first-child { margin-top: 0; }

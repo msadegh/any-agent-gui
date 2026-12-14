@@ -8,7 +8,8 @@ import { commands as registeredCommands } from "../core/registry.js";
 import * as session from "../session.js";
 import { isBusy } from "../chat/reducer.js";
 import { toQuote } from "../chat/quote.js";
-import { openModelPicker, openModePicker, openEffortPicker, currentModelInfo, modelLabel, modeInfo, EFFORTS } from "./pickers.js";
+import { openModelPicker, openModePicker, openEffortPicker, currentModelInfo, modelLabel, modeInfo, effortTitle, permissionModes } from "./pickers.js";
+import { agentLabel, agentOf, can, capsOf, isClaude } from "../core/agents.js";
 import { makeCtx } from "../ctx.js";
 import { openHistoryPicker, isShellInput, createLocalRuns, createLimitBanner } from "../features/input-more.js";
 import { saveDraft as storeDraft, loadDraft as fetchDraft, localText, flushDrafts } from "../core/drafts.js";
@@ -45,7 +46,9 @@ export function mountComposer(host) {
   const hint = h("div.footer-hint");
   const limitBanner = createLimitBanner();
   const localRuns = createLocalRuns({ onSend: (text) => sendContext(text) });
-  const root = h("div.composer", limitBanner.el, localRuns.el, attachments, queueBox, textarea, h("div.cmp-bar", plusBtn, modeBtn, h("span.grow"), effortBtn, modelBtn, micBtn, sendBtn), fileInput);
+  // An agent whose own settings approve every action never shows an approval card: say so instead of leaving it a mystery.
+  const autoNote = h("div.cmp-agent-note.hidden", { dir: "auto" });
+  const root = h("div.composer", limitBanner.el, localRuns.el, autoNote, attachments, queueBox, textarea, h("div.cmp-bar", plusBtn, modeBtn, h("span.grow"), effortBtn, modelBtn, micBtn, sendBtn), fileInput);
   host.replaceChildren(root, hint);
 
   let images = []; // every attachment: {mediaType, data (base64), name, size}; pictures, PDFs and text files
@@ -116,23 +119,31 @@ export function mountComposer(host) {
     const state = session.effective();
     const conv = currentConv();
     const busy = conv ? isBusy(conv) && conv.state !== "starting" : false;
+    // Only the pickers the session's agent has (docs/DRIVERS.md: capabilities).
+    const agent = agentLabel(agentOf());
+    textarea.placeholder = isClaude() ? t("Message Claude…") : t("Message {agent}…", { agent });
+    modelBtn.classList.toggle("hidden", !can("models"));
     modelBtn.replaceChildren(icon("sparkles", 13), h("span", modelLabel(state.model)), icon("chevron-down", 12));
     const mode = modeInfo(state.permissionMode);
-    modeBtn.className = `cmp-chip-btn mode-${state.permissionMode}`;
+    modeBtn.className = `cmp-chip-btn mode-${mode.id}${permissionModes().length ? "" : " hidden"}`;
     modeBtn.replaceChildren(icon(mode.icon, 13), h("span", mode.title()));
-    effortBtn.classList.toggle("hidden", currentModelInfo(state.model)?.supportsEffort === false);
+    effortBtn.classList.toggle("hidden", currentModelInfo(state.model)?.supportsEffort === false || !can("effort"));
     effortBtn.classList.toggle("set", Boolean(state.effort));
-    effortBtn.replaceChildren(icon("gauge", 13), h("span", state.effort ? (EFFORTS.find((effort) => effort.id === state.effort)?.title() || state.effort) : t("Auto")));
+    effortBtn.replaceChildren(icon("gauge", 13), h("span", state.effort ? effortTitle(state.effort) : t("Auto")));
+    const auto = capsOf()?.approvals === "auto";
+    autoNote.classList.toggle("hidden", !auto);
+    if (auto) autoNote.replaceChildren(icon("info", 13), h("span", t("{agent} approves every action by itself (its own settings), so no approval cards appear here.", { agent })));
     const hasContent = Boolean(textarea.value.trim() || images.length);
-    sendBtn.classList.toggle("stop", busy && !hasContent);
-    sendBtn.replaceChildren(icon(busy && !hasContent ? "stop" : "arrow-up", busy && !hasContent ? 15 : 17));
-    sendBtn.disabled = !busy && !hasContent;
+    const stoppable = busy && !hasContent;
+    sendBtn.classList.toggle("stop", stoppable);
+    sendBtn.replaceChildren(icon(stoppable ? "stop" : "arrow-up", stoppable ? 15 : 17));
+    sendBtn.disabled = (!busy && !hasContent) || (stoppable && !can("interrupt"));
     const shell = isShellInput(textarea.value) && !images.length;
     root.classList.toggle("shell-mode", shell);
     const queues = hasContent && !busy && mustQueue(app.currentId);
     sendBtn.title = shell ? t("Run on this machine") : busy && !hasContent ? t("Stop") : busy || queues ? t("Queue message") : t("Send");
     limitBanner.update();
-    hint.textContent = shell ? t("Shell mode: Enter runs the command on this machine. Nothing is sent to Claude.") : app.prefs.sendKey === "enter" ? t("Enter to send · Shift+Enter for a new line · / for commands · @ for files") : t("Ctrl+Enter to send · / for commands · @ for files");
+    hint.textContent = shell ? (isClaude() ? t("Shell mode: Enter runs the command on this machine. Nothing is sent to Claude.") : t("Shell mode: Enter runs the command on this machine. Nothing is sent to {agent}.", { agent })) : app.prefs.sendKey === "enter" ? t("Enter to send · Shift+Enter for a new line · / for commands · @ for files") : t("Ctrl+Enter to send · / for commands · @ for files");
     micBtn.classList.toggle("active", Boolean(dictation));
   }
 
@@ -162,6 +173,10 @@ export function mountComposer(host) {
       const kind = fileKind(file);
       if (!kind) {
         toast(t("This file type cannot be attached. Pictures, PDFs and text or code files work; use @ to reference other files by path."), "error");
+        continue;
+      }
+      if (!can(kind === "image" ? "images" : "files")) {
+        toast(kind === "image" ? t("{agent} cannot take pictures.", { agent: agentLabel(agentOf()) }) : t("{agent} cannot take attached files; use @ to reference them by path.", { agent: agentLabel(agentOf()) }), "error");
         continue;
       }
       if (kind === "image" && file.size > MAX_IMAGE_BYTES) {
@@ -563,15 +578,16 @@ export function mountComposer(host) {
 
   // ---- plus menu ----
   function plusMenu(anchor) {
+    const claude = isClaude();
     menu(anchor, [
-      { label: t("Attach file or image"), icon: "paperclip", onClick: () => fileInput.click() },
+      can("images") || can("files") ? { label: t("Attach file or image"), icon: "paperclip", onClick: () => fileInput.click() } : null,
       { label: t("Mention a file (@)"), icon: "at", onClick: () => { textarea.value += (textarea.value && !/\s$/.test(textarea.value) ? " " : "") + "@"; textarea.focus(); updateAutocomplete(); } },
       { label: t("Slash commands (/)"), icon: "slash", onClick: () => { textarea.value = "/"; textarea.focus(); updateAutocomplete(); } },
       { label: t("Earlier prompts"), icon: "history", hint: "Ctrl+R", onClick: openHistory },
       { label: t("Run a command here (!)"), icon: "terminal", onClick: () => { textarea.value = "!"; textarea.focus(); autosize(); refresh(); } },
       "-",
-      { label: t("Plan mode"), icon: "list", onClick: () => session.setPermissionMode("plan") },
-      { label: t("Add folder to this session…"), icon: "folder", onClick: () => bus.emit("command", "add-dir") },
+      permissionModes().some((mode) => mode.id === "plan") ? { label: t("Plan mode"), icon: "list", onClick: () => session.setPermissionMode("plan") } : null,
+      claude ? { label: t("Add folder to this session…"), icon: "folder", onClick: () => bus.emit("command", "add-dir") } : null,
       { label: t("Command palette"), icon: "command", hint: "Ctrl+K", onClick: () => bus.emit("command", "palette") },
     ], { placement: "top-start" });
   }
@@ -635,6 +651,7 @@ export function mountComposer(host) {
   });
   bus.on("meta", refresh);
   bus.on("catalog", refresh);
+  bus.on("agents", refresh);
   bus.on("prefs", refresh);
   bus.on("live", (id) => { if (id === app.currentId) { refresh(); renderQueue(); } });
   bus.on("conv:update", (id) => { if (id === app.currentId) refresh(); });

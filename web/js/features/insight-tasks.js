@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { api } from "../core/api.js";
 import { createConversation, loadHistory } from "../chat/reducer.js";
 import { ChatView } from "../chat/view.js";
@@ -59,6 +60,7 @@ function openSubagentTranscript(agentId) {
 
 registerInspectorTab({
   id: "tasks",
+  when: () => isClaude(), // Claude Code's background tasks
   title: "Tasks",
   icon: "list-todo",
   order: 22,

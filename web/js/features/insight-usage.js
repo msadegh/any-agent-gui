@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { api } from "../core/api.js";
 import { liveControl, isAlive, bar, pct, num } from "./insight-shared.js";
 
@@ -68,6 +69,7 @@ function modelTable(modelUsage) {
 
 registerInspectorTab({
   id: "usage",
+  when: () => isClaude(), // Claude Code's plan usage
   title: "Usage",
   icon: "coins",
   order: 21,

@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab, registerCommand } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { statusBadge, sectionTitle, emptyNote, EXT_CHANGED } from "./ext-common.js";
 
 function overview(el, ctx) {
@@ -45,7 +46,7 @@ function overview(el, ctx) {
   return stop;
 }
 
-registerInspectorTab({ id: "extensions", title: "Extensions", icon: "puzzle", order: 41, render: overview });
+registerInspectorTab({ id: "extensions", title: "Extensions", icon: "puzzle", order: 41, when: () => isClaude(), render: overview });
 
 registerCommand({ id: "ext-mcp", title: "Manage MCP servers", icon: "plug", keywords: ["mcp", "server", "tools"], slash: "mcp", run: (ctx) => ctx.openSettings("mcp") });
 registerCommand({ id: "ext-plugins", title: "Manage plugins", icon: "puzzle", keywords: ["plugin", "marketplace"], slash: "plugin", slashAliases: ["plugins"], run: (ctx) => ctx.openSettings("plugins") });

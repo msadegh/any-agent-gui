@@ -6,6 +6,7 @@ import { t } from "./core/i18n.js";
 import { connectGlobalEvents } from "./core/api.js";
 import { commands } from "./core/registry.js";
 import * as session from "./session.js";
+import { loadAgents } from "./core/agents.js";
 import { makeCtx } from "./ctx.js";
 import { addTranslations } from "./core/i18n.js";
 import { applyPrefs } from "./features/core.js";
@@ -79,6 +80,7 @@ async function boot() {
   try {
     await session.loadConfig();
     applyServerDefaults(app.config.defaults);
+    await loadAgents(); // which agents sessions can use, and what each supports
   } catch (error) {
     document.body.textContent = `${t("Cannot reach the Any Agent GUI server")}: ${errorMessage(error)}`;
     return;

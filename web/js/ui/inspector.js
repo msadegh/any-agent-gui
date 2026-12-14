@@ -21,7 +21,9 @@ export function mountInspector(host) {
   bus.on("current", () => {
     const changed = renderedFor !== app.currentId;
     renderedFor = app.currentId;
-    if (changed && document.body.classList.contains("inspector-open")) renderBody(true);
+    if (!changed) return;
+    renderTabs(); // which tabs show depends on the session's agent
+    if (document.body.classList.contains("inspector-open")) renderBody(true);
   });
   bus.on("insp:refresh", () => document.body.classList.contains("inspector-open") && renderBody(true));
   bus.on("conv:update", (id) => {

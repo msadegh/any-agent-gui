@@ -10,6 +10,7 @@ import { toggleInspector } from "./inspector.js";
 import { openSettings } from "./settings.js";
 import { modelLabel } from "./pickers.js";
 import * as session from "../session.js";
+import { agentBadge, agentOf, multiAgent } from "../core/agents.js";
 
 const gitCache = new Map();
 
@@ -63,6 +64,7 @@ export function mountTopbar(root) {
         "div.tb-sub",
         cwd ? h("span", { title: cwd }, icon("folder", 12), session.isScratchCwd(cwd) && cwd === app.config?.workspaceRoot ? t("New folder") : shortPath(cwd, 38)) : null,
         branch ? h("span", icon("git-branch", 12), branch, git?.dirty ? ` ●${git.dirty}` : "") : null,
+        multiAgent() ? h("span.tb-agent", agentBadge(agentOf(id), { label: true, size: 11 })) : null,
         h("span", icon("sparkles", 12), modelLabel(state.model)),
         cost ? h("span", icon("coins", 12), formatCost(cost)) : null,
         percent !== null && percent !== undefined
@@ -76,7 +78,7 @@ export function mountTopbar(root) {
     document.title = `${name} · ${APP_NAME}`;
   }
 
-  for (const event of ["current", "sessions", "meta", "layout", "live", "catalog"]) bus.on(event, render);
+  for (const event of ["current", "sessions", "meta", "layout", "live", "catalog", "agents"]) bus.on(event, render);
   // conv:update fires for every streamed token: render at most once per frame (or every 250 ms while hidden,
   // when animation frames do not run).
   let queued = false;

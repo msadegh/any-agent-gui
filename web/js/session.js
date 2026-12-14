@@ -5,6 +5,7 @@ import { toast, errorMessage, confirmDialog, promptDialog } from "./core/dom.js"
 import { t } from "./core/i18n.js";
 import { applyMessage, createConversation, isBusy, loadHistory, userItems } from "./chat/reducer.js";
 import { chooseStreams, MAX_SESSION_STREAMS } from "./ui/split-logic.js";
+import { CLAUDE, agentOf, agentDefaults, defaultAgentId, rememberAgentChoice } from "./core/agents.js";
 
 const streams = new Map();
 
@@ -17,12 +18,18 @@ export function effective(id = app.currentId) {
   const live = id ? app.live.get(id) : null;
   const meta = { ...(conv?.meta || {}), ...(live?.meta || {}) };
   const init = live?.init || {};
+  // Settings' defaults are Claude's; another agent falls back to what was last picked in one of its sessions.
+  const agentId = agentOf(id);
+  const fallback = agentId === CLAUDE
+    ? { model: app.prefs.defaultModel, effort: app.prefs.defaultEffort, permissionMode: app.prefs.defaultPermissionMode }
+    : agentDefaults(agentId);
   // meta holds what the user chose last (kept fresh by control calls and status events);
   // init is the snapshot from process start.
   return {
-    model: meta.model || init.model || app.prefs.defaultModel || "default",
-    effort: meta.effort ?? init.effort ?? (app.prefs.defaultEffort || null),
-    permissionMode: meta.permissionMode || init.permissionMode || app.prefs.defaultPermissionMode || "default",
+    agentId,
+    model: meta.model || init.model || fallback.model || "default",
+    effort: meta.effort ?? init.effort ?? (fallback.effort || null),
+    permissionMode: meta.permissionMode || init.permissionMode || fallback.permissionMode || "default",
     thinkingEnabled: meta.thinkingEnabled !== false,
     alive: Boolean(live?.alive),
     state: live?.state || conv?.state || "closed",
@@ -49,19 +56,32 @@ export async function refreshSessions() {
   }
 }
 
-export async function ensureCatalog(cwd = app.currentCwd || app.config?.defaultCwd, force = false) {
-  if (app.catalogLoading && !force) return app.catalog;
-  app.catalogLoading = true;
-  bus.emit("catalog");
-  try {
-    app.catalog = await api.catalog(cwd, force);
-  } catch (error) {
-    toast(`${t("Could not load models and commands")}: ${errorMessage(error)}`, "error");
-  } finally {
-    app.catalogLoading = false;
+// app.catalog is the catalog of the agent on screen. Switching between sessions of different agents can leave an older
+// request in flight: only the latest one may set app.catalog, and a load of the same agent and folder is shared.
+let catalogRequest = null; // { key, promise }
+
+export async function ensureCatalog(cwd = app.currentCwd || app.config?.defaultCwd, force = false, agentId = agentOf(app.currentId)) {
+  const key = `${agentId}\0${cwd}`;
+  if (catalogRequest?.key === key && !force) return catalogRequest.promise;
+  const promise = (async () => {
+    app.catalogLoading = true;
     bus.emit("catalog");
-  }
-  return app.catalog;
+    try {
+      const catalog = await api.catalog(cwd, force, agentId);
+      if (catalogRequest?.promise === promise) app.catalog = catalog;
+    } catch (error) {
+      if (catalogRequest?.promise === promise) toast(`${t("Could not load models and commands")}: ${errorMessage(error)}`, "error");
+    } finally {
+      if (catalogRequest?.promise === promise) {
+        catalogRequest = null;
+        app.catalogLoading = false;
+        bus.emit("catalog");
+      }
+    }
+    return app.catalog;
+  })();
+  catalogRequest = { key, promise };
+  return promise;
 }
 
 // Sessions the server did not know when we asked (e.g. after a restart): their stream ended with "gone". They are
@@ -144,6 +164,7 @@ export async function loadConversation(id, cwd) {
   const conv = createConversation(id);
   conv.meta = snap.meta || {};
   conv.cwd = snap.cwd;
+  conv.agentId = snap.agentId || snap.meta?.agentId || CLAUDE;
   conv.title = snap.info?.title || snap.meta?.title || "";
   loadHistory(conv, snap.history || []);
   for (const entry of snap.buffer || []) {
@@ -190,7 +211,7 @@ export async function openSession(id, { cwd } = {}) {
   location.hash = `#/s/${id}`;
   syncStreams(); // the conversation we now look at gets (back) its stream, replaying what it missed
   bus.emit("current");
-  ensureCatalog(app.currentCwd);
+  ensureCatalog(app.currentCwd, false, conv.agentId || agentOf(id));
   return conv;
 }
 
@@ -215,16 +236,21 @@ export async function newSession({ cwd, meta = {} } = {}) {
   } else if (!cwd) {
     cwd = app.currentCwd || app.config?.defaultCwd;
   }
-  const defaults = {
-    model: app.prefs.defaultModel !== "default" ? app.prefs.defaultModel : undefined,
-    effort: app.prefs.defaultEffort || undefined,
-    permissionMode: app.prefs.defaultPermissionMode !== "default" ? app.prefs.defaultPermissionMode : undefined,
-    allowBypass: app.prefs.allowBypass || undefined,
-  };
-  const created = await api.createSession(cwd, { ...defaults, ...meta });
+  // Every session belongs to an agent; Settings' defaults are Claude's, the others reuse their last choices.
+  const agentId = meta.agentId || defaultAgentId();
+  const defaults = agentId === CLAUDE
+    ? {
+        model: app.prefs.defaultModel !== "default" ? app.prefs.defaultModel : undefined,
+        effort: app.prefs.defaultEffort || undefined,
+        permissionMode: app.prefs.defaultPermissionMode !== "default" ? app.prefs.defaultPermissionMode : undefined,
+        allowBypass: app.prefs.allowBypass || undefined,
+      }
+    : { ...agentDefaults(agentId) };
+  const created = await api.createSession(cwd, { ...defaults, ...meta, agentId });
   app.live.set(created.id, created);
   const conv = createConversation(created.id);
   conv.cwd = cwd;
+  conv.agentId = created.agentId || agentId;
   conv.meta = created.meta || {};
   app.convs.set(created.id, conv);
   wireStream(created.id, conv, 0);
@@ -233,7 +259,7 @@ export async function newSession({ cwd, meta = {} } = {}) {
   syncStreams();
   location.hash = `#/s/${created.id}`;
   bus.emit("current");
-  ensureCatalog(cwd);
+  ensureCatalog(cwd, false, conv.agentId);
   return conv;
 }
 
@@ -294,6 +320,7 @@ async function liveControl(op, args, persist) {
     const conv = app.convs.get(id);
     if (conv) Object.assign(conv.meta, persist);
     if (live?.meta) Object.assign(live.meta, persist);
+    rememberAgentChoice(agentOf(id), persist); // the next session of this agent starts the same way
     bus.emit("meta", id);
   } catch (error) {
     toast(errorMessage(error), "error");
