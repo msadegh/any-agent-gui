@@ -968,6 +968,15 @@ function runFakeAcpAgent() {
       const replyChunks = text.includes("echo-config")
         ? [`config=${rt.model}/${rt.effort}/${rt.mode}`]
         : ["سلام! ", "Here is the ", "streamed reply."];
+      if (text.includes("dynamic-catalog-update") && !legacyOnly) {
+        const updatedConfig = buildConfigOptions(rt);
+        updatedConfig[0].options.push({ value: "gemini-4-carbon", name: "Gemini 4 Carbon" });
+        sendUpdate(sessionId, { sessionUpdate: "config_option_update", configOptions: updatedConfig });
+        sendUpdate(sessionId, {
+          sessionUpdate: "available_commands_update",
+          availableCommands: [...COMMANDS, { name: "review", description: "Review pending changes." }],
+        });
+      }
       for (const piece of replyChunks) {
         sendUpdate(sessionId, {
           sessionUpdate: "agent_message_chunk",

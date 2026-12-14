@@ -981,10 +981,12 @@ export function createDriver(agent, deps = {}) {
       modes: rec.modes,
     });
     applyParsedConfigToCapabilities(rec.parsed);
-    cachedCatalogState = {
+    const nextCatalog = {
       parsed: rec.parsed,
-      commands: rec.commands || cachedCatalogState?.commands || [],
+      commands: rec.commands || c.catalogState?.commands || cachedCatalogState?.commands || [],
     };
+    c.catalogState = nextCatalog;
+    cachedCatalogState = nextCatalog;
     return rec;
   }
 
@@ -1040,6 +1042,8 @@ export function createDriver(agent, deps = {}) {
         nativeSessions: new Map(),
         liveSessions: new Map(),
         replayCollectors: new Map(),
+        catalogState: null,
+        probePromise: null,
         closingIntentionally: false,
         closePromise: null,
       };
@@ -1129,6 +1133,7 @@ export function createDriver(agent, deps = {}) {
     switch (update.sessionUpdate) {
       case "available_commands_update": {
         rec.commands = normalizeCommands(update.availableCommands);
+        if (c.catalogState) c.catalogState.commands = rec.commands;
         if (cachedCatalogState) cachedCatalogState.commands = rec.commands;
         for (const waiter of rec.commandsWaiters.splice(0)) waiter();
         break;
@@ -1142,10 +1147,12 @@ export function createDriver(agent, deps = {}) {
             modes: rec.modes,
           });
           applyParsedConfigToCapabilities(rec.parsed);
-          cachedCatalogState = {
+          const nextCatalog = {
             parsed: rec.parsed,
-            commands: rec.commands || cachedCatalogState?.commands || [],
+            commands: rec.commands || c.catalogState?.commands || cachedCatalogState?.commands || [],
           };
+          c.catalogState = nextCatalog;
+          cachedCatalogState = nextCatalog;
         }
         break;
       }
@@ -1956,65 +1963,70 @@ export function createDriver(agent, deps = {}) {
       return messages;
     },
 
-    async catalog({ cwd } = {}) {
+    async catalog({ cwd, force = false } = {}) {
       const c = await ensureProcess();
       const folder = cwd || config?.defaultCwd || process.cwd();
+      const formatCatalog = (parsed, commands) => ({
+        models: parsed.models,
+        efforts: parsed.efforts,
+        permissionModes: parsed.permissionModes,
+        permissionMode: parsed.currentMode,
+        defaultModel: parsed.currentModel,
+        defaultEffort: parsed.currentEffort,
+        commands: commands || [],
+        agents: [],
+        mcp: [],
+        account: null,
+        capabilities,
+      });
 
       // Reuse a session already open in this ACP process when one exists (preferring matching cwd).
-      let rec = [...c.nativeSessions.values()].find((r) => r.open && r.parsed && sameCwd(r.cwd, folder))
+      const rec = [...c.nativeSessions.values()].find((r) => r.open && r.parsed && sameCwd(r.cwd, folder))
         || [...c.nativeSessions.values()].find((r) => r.open && r.parsed)
         || null;
 
       if (rec) {
         const commands = await waitForCommands(rec);
         touchIdle();
-        return {
-          models: rec.parsed.models,
-          efforts: rec.parsed.efforts,
-          permissionModes: rec.parsed.permissionModes,
-          permissionMode: rec.parsed.currentMode,
-          defaultModel: rec.parsed.currentModel,
-          defaultEffort: rec.parsed.currentEffort,
-          commands,
-          agents: [],
-          mcp: [],
-          account: null,
-          capabilities,
-        };
+        return formatCatalog(rec.parsed, commands);
       }
 
-      // Otherwise open an ephemeral `session/new` probe and close it (`session/close`).
+      if (!force && c.catalogState?.parsed) {
+        touchIdle();
+        return formatCatalog(c.catalogState.parsed, c.catalogState.commands);
+      }
+
+      if (c.probePromise) return c.probePromise;
+
+      // Otherwise open an ephemeral `session/new` probe at most once for this process (unless forced) and close it.
       // Because it never receives a `session/prompt`, ACP agents keep it hidden from `session/list`.
-      const res = await c.rpc.request("session/new", {
-        cwd: folder,
-        mcpServers: [],
-      });
-      touchIdle();
-      const probeId = String(res?.sessionId || "");
-      const probeRec = updateNativeSessionSetup(c, probeId, res, folder);
-      const commands = await waitForCommands(probeRec);
-      probeRec.open = false;
-      c.nativeSessions.delete(probeId);
-      sessionCwds.delete(probeId);
-      const sessCaps = c.agentCapabilities?.sessionCapabilities || c.agentCapabilities?.session_capabilities || {};
-      if (probeId && sessCaps.close) {
-        await c.rpc.request("session/close", { sessionId: probeId }).catch(() => {});
+      const probe = (async () => {
+        const res = await c.rpc.request("session/new", {
+          cwd: folder,
+          mcpServers: [],
+        });
+        touchIdle();
+        const probeId = String(res?.sessionId || "");
+        const probeRec = updateNativeSessionSetup(c, probeId, res, folder);
+        probeRec.open = false;
+        const commands = await waitForCommands(probeRec);
+        c.catalogState = { parsed: probeRec.parsed, commands };
+        cachedCatalogState = c.catalogState;
+        c.nativeSessions.delete(probeId);
+        sessionCwds.delete(probeId);
+        const sessCaps = c.agentCapabilities?.sessionCapabilities || c.agentCapabilities?.session_capabilities || {};
+        if (probeId && sessCaps.close) {
+          await c.rpc.request("session/close", { sessionId: probeId }).catch(() => {});
+        }
+        touchIdle();
+        return formatCatalog(probeRec.parsed, commands);
+      })();
+      c.probePromise = probe;
+      try {
+        return await probe;
+      } finally {
+        if (c.probePromise === probe) c.probePromise = null;
       }
-      touchIdle();
-
-      return {
-        models: probeRec.parsed.models,
-        efforts: probeRec.parsed.efforts,
-        permissionModes: probeRec.parsed.permissionModes,
-        permissionMode: probeRec.parsed.currentMode,
-        defaultModel: probeRec.parsed.currentModel,
-        defaultEffort: probeRec.parsed.currentEffort,
-        commands,
-        agents: [],
-        mcp: [],
-        account: null,
-        capabilities,
-      };
     },
 
     async test() {
