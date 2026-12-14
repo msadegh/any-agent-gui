@@ -36,7 +36,7 @@ export function openExternal(rawUrl, { linkBrowser = "default" } = {}) {
   const parsed = new URL(rawUrl);
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("only http and https links can be opened");
   const href = parsed.href;
-  if (process.env.WHEELHOUSE_NO_OPEN) return; // tests: validate, but do not launch a browser
+  if (process.env.ANY_AGENT_GUI_NO_OPEN) return; // tests: validate, but do not launch a browser
   const chrome = linkBrowser === "chrome" ? findBrowser() : "";
   const [cmd, args] = chrome && /chrome/i.test(chrome)
     ? [chrome, [href]]

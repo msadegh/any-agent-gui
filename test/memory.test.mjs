@@ -85,10 +85,10 @@ test("canonicalGitRoot maps a linked worktree to its main checkout", () => {
 });
 
 test("resolveAutoMemoryDir: git root, plain folder, env name, autoMemoryDirectory", () => {
-  const win = fakeFs({ "D:\\Torob\\wheelhouse\\.git": "dir" }, path.win32);
+  const win = fakeFs({ "D:\\Torob\\any-agent-gui\\.git": "dir" }, path.win32);
   const base = { configDir: "C:\\Users\\me\\.claude-x", home: "C:\\Users\\me", path: path.win32, fs: win };
-  let where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob\\wheelhouse\\web" });
-  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Torob-wheelhouse\\memory");
+  let where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob\\any-agent-gui\\web" });
+  assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Torob-any-agent-gui\\memory");
   assert.equal(where.via, "git");
   where = resolveAutoMemoryDir({ ...base, cwd: "D:\\Torob" });
   assert.equal(where.dir, "C:\\Users\\me\\.claude-x\\projects\\D--Torob\\memory");

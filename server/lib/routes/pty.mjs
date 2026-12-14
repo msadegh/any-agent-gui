@@ -210,7 +210,7 @@ export function createPtyService({ HttpError, loadPty = defaultLoad, env = () =>
       if ([...ptys.values()].filter((p) => !p.exited).length >= max) throw new HttpError(429, `too many terminals (max ${max}); close one first`);
       const environment = {};
       for (const [key, value] of Object.entries(env())) if (value !== undefined) environment[key] = String(value);
-      Object.assign(environment, { TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "wheelhouse" });
+      Object.assign(environment, { TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "any-agent-gui" });
       let proc;
       try {
         proc = loaded.api.spawn(shell.file, shell.args, { name: "xterm-256color", cols: size.cols, rows: size.rows, cwd, env: environment });

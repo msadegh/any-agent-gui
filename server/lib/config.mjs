@@ -1,11 +1,13 @@
 // Configuration: file + CLI flags + environment, and "profiles" (which Claude Code executable to run and with
-// what environment). A profile is how Wheelhouse is pointed at a gateway, a wrapper script or another
+// what environment). A profile is how Any Agent GUI is pointed at a gateway, a wrapper script or another
 // Claude Code installation. See docs/CONFIGURATION.md.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, resolve } from "node:path";
 import { trackClaude } from "./claude-processes.mjs";
+
+export const APP_NAME = "Any Agent GUI";
 
 export const DEFAULT_SYSTEM_PROMPT =
   "Reply in the language the user writes in. Keep code, shell commands, file paths and identifiers unchanged, in their original left-to-right form. Use clear, well-structured Markdown.";
@@ -59,7 +61,7 @@ function parseArgs(argv) {
 }
 
 function findConfigFile(args, env, { home, cwd }) {
-  const candidates = [args.config, env.WHEELHOUSE_CONFIG, resolve(cwd, "wheelhouse.config.json"), join(home, ".wheelhouse", "config.json")].filter(Boolean);
+  const candidates = [args.config, env.ANY_AGENT_GUI_CONFIG, resolve(cwd, "any-agent-gui.config.json"), join(home, ".any-agent-gui", "config.json")].filter(Boolean);
   return candidates.find((path) => existsSync(path)) || null;
 }
 
@@ -128,16 +130,16 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, ho
   const rawProfiles = raw.profiles && Object.keys(raw.profiles).length ? raw.profiles : { default: { label: "Claude Code", ...(env.CLAUDE_BIN ? { command: env.CLAUDE_BIN } : {}) } };
   const profiles = Object.fromEntries(Object.entries(rawProfiles).map(([name, profile]) => [name, normalizeProfile(name, profile, baseline)]));
   const defaultProfile = Object.hasOwn(profiles, String(raw.defaultProfile)) ? raw.defaultProfile : Object.keys(profiles)[0];
-  const dataDir = resolve(interpolate(args.dataDir || env.WHEELHOUSE_DATA_DIR || raw.dataDir || join(home, ".wheelhouse"), baseline));
+  const dataDir = resolve(interpolate(args.dataDir || env.ANY_AGENT_GUI_DATA_DIR || raw.dataDir || join(home, ".any-agent-gui"), baseline));
   return {
     file,
     baseline,
-    port: Number(args.port || env.WHEELHOUSE_PORT || raw.port || 4173),
+    port: Number(args.port || env.ANY_AGENT_GUI_PORT || raw.port || 4273),
     host: "127.0.0.1", // loopback only by design
-    defaultCwd: resolve(interpolate(args.cwd || env.WHEELHOUSE_CWD || raw.defaultCwd || home, baseline)),
+    defaultCwd: resolve(interpolate(args.cwd || env.ANY_AGENT_GUI_CWD || raw.defaultCwd || home, baseline)),
     dataDir,
-    workspaceRoot: raw.workspaceRoot ? resolve(interpolate(raw.workspaceRoot, baseline)) : env.WHEELHOUSE_WORKSPACE_ROOT ? resolve(env.WHEELHOUSE_WORKSPACE_ROOT) : "",
-    systemPromptAppend: env.WHEELHOUSE_SYSTEM_PROMPT ?? raw.systemPromptAppend ?? DEFAULT_SYSTEM_PROMPT,
+    workspaceRoot: raw.workspaceRoot ? resolve(interpolate(raw.workspaceRoot, baseline)) : env.ANY_AGENT_GUI_WORKSPACE_ROOT ? resolve(env.ANY_AGENT_GUI_WORKSPACE_ROOT) : "",
+    systemPromptAppend: env.ANY_AGENT_GUI_SYSTEM_PROMPT ?? raw.systemPromptAppend ?? DEFAULT_SYSTEM_PROMPT,
     defaults: {
       model: raw.defaults?.model || "default",
       effort: raw.defaults?.effort || "",
@@ -146,15 +148,15 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, ho
     profiles,
     defaultProfile,
     // Give sessions the Claude-in-Chrome tools, which drive the Chrome that is already open (the Settings toggle wins).
-    chrome: ["1", "true", "on", "yes"].includes(String(env.WHEELHOUSE_CHROME ?? raw.chrome ?? false).toLowerCase()),
+    chrome: ["1", "true", "on", "yes"].includes(String(env.ANY_AGENT_GUI_CHROME ?? raw.chrome ?? false).toLowerCase()),
     // Tell Claude it can put visual deliverables in .wheelhouse/artifacts/ (shown in the Artifacts pane). The Settings toggle wins.
-    artifacts: ["0", "false", "off", "no"].includes(String(env.WHEELHOUSE_ARTIFACTS ?? raw.artifacts ?? true).toLowerCase()) ? false : true,
+    artifacts: ["0", "false", "off", "no"].includes(String(env.ANY_AGENT_GUI_ARTIFACTS ?? raw.artifacts ?? true).toLowerCase()) ? false : true,
     // Where links clicked in the standalone window open: your default browser, or specifically Chrome.
     linkBrowser: raw.linkBrowser === "chrome" ? "chrome" : "default",
     // "Open in editor" on a file link: the editor's executable (empty = VS Code / Cursor where they are usually installed).
-    editor: String(env.WHEELHOUSE_EDITOR ?? raw.editor ?? "").trim(),
+    editor: String(env.ANY_AGENT_GUI_EDITOR ?? raw.editor ?? "").trim(),
     // Name new sessions with a short model-written title after the first reply (one small extra request).
-    autoTitle: !["0", "false", "off"].includes(String(env.WHEELHOUSE_AUTO_TITLE ?? raw.autoTitle ?? true).toLowerCase()),
+    autoTitle: !["0", "false", "off"].includes(String(env.ANY_AGENT_GUI_AUTO_TITLE ?? raw.autoTitle ?? true).toLowerCase()),
     tray: {
       enabled: Boolean(args.tray) || (raw.tray?.enabled ?? false),
       hotkey: raw.tray?.hotkey ?? "Ctrl+Alt+W",

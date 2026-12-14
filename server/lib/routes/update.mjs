@@ -7,7 +7,7 @@ export default function register({ route, config, manager, catalog, store }) {
     config,
     manager,
     catalog,
-    // The active profile's own executable, whatever Wheelhouse currently runs.
+    // The active profile's own executable, whatever Any Agent GUI currently runs.
     profileBin: () => resolveCommand(config.profiles[config.activeProfile]?.command, process.env).path || null,
     // A profile with its own command (a wrapper, a pinned install) keeps running exactly that, never our copy.
     customCommand: () => Boolean(config.profiles[config.activeProfile]?.command),

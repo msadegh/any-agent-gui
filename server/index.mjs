@@ -1,4 +1,4 @@
-// Wheelhouse server: HTTP + SSE front for SDK-backed Claude Code sessions.
+// Any Agent GUI server: HTTP + SSE front for SDK-backed Claude Code sessions.
 // Bound to loopback only. No request to the model API is made here: everything goes through the real
 // Claude Code executable of the active profile (see docs/CONFIGURATION.md), exactly as the CLI would run it.
 import { createServer } from "node:http";
@@ -24,7 +24,7 @@ import {
 import { SessionManager } from "./lib/session-manager.mjs";
 import { Catalog } from "./lib/catalog.mjs";
 import { UiStore } from "./lib/ui-store.mjs";
-import { applyProfile, hasProfile, loadConfig, profileSummary, testProfile } from "./lib/config.mjs";
+import { APP_NAME, applyProfile, hasProfile, loadConfig, profileSummary, testProfile } from "./lib/config.mjs";
 import { redactUrl } from "./lib/redact.mjs";
 import { trackClaude } from "./lib/claude-processes.mjs";
 import * as fsgit from "./lib/fs-git.mjs";
@@ -52,17 +52,22 @@ const PORT = config.port;
 const HOST = config.host;
 
 if (config.help) {
-  console.log(`Wheelhouse ${PACKAGE.version} - a graphical front end for Claude Code
+  console.log(`${APP_NAME} ${PACKAGE.version} - a graphical front end for Claude Code
 
-Usage: wheelhouse [options]
-  --port <n>        port to listen on (default 4173, loopback only)
-  --config <file>   configuration file (default: ./wheelhouse.config.json or ~/.wheelhouse/config.json)
+Usage: any-agent-gui [options]
+  --port <n>        port to listen on (default 4273, loopback only)
+  --config <file>   configuration file (default: ./any-agent-gui.config.json or ~/.any-agent-gui/config.json)
   --cwd <dir>       default working directory
-  --data-dir <dir>  where Wheelhouse keeps its own state (default ~/.wheelhouse)
+  --data-dir <dir>  where ${APP_NAME} keeps its own state (default ~/.any-agent-gui)
   --open            open the UI in your browser
   --app             open the UI in a standalone app-style window (Chrome/Edge)
   --tray            keep a system tray icon with open/quit menu and global shortcuts (Windows)
   --version, --help
+
+Environment:
+  ANY_AGENT_GUI_PORT, ANY_AGENT_GUI_CONFIG, ANY_AGENT_GUI_CWD, ANY_AGENT_GUI_DATA_DIR,
+  ANY_AGENT_GUI_WORKSPACE_ROOT, ANY_AGENT_GUI_SYSTEM_PROMPT, ANY_AGENT_GUI_CHROME,
+  ANY_AGENT_GUI_ARTIFACTS, ANY_AGENT_GUI_EDITOR, ANY_AGENT_GUI_AUTO_TITLE
 
 Docs: ${PACKAGE.homepage}`);
   process.exit(0);
@@ -346,13 +351,13 @@ async function nativeFolderDialog(start, title) {
       "$owner = New-Object System.Windows.Forms.Form",
       "$owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.Opacity = 0; $owner.StartPosition = 'CenterScreen'; $owner.Show(); $owner.Activate()",
       "$dialog = New-Object System.Windows.Forms.FolderBrowserDialog",
-      "$dialog.Description = $env:WHEELHOUSE_PICK_TITLE; $dialog.UseDescriptionForTitle = $true; $dialog.ShowNewFolderButton = $true",
-      "if ($env:WHEELHOUSE_PICK_START -and (Test-Path -LiteralPath $env:WHEELHOUSE_PICK_START)) { $dialog.SelectedPath = $env:WHEELHOUSE_PICK_START }",
+      "$dialog.Description = $env:ANY_AGENT_GUI_PICK_TITLE; $dialog.UseDescriptionForTitle = $true; $dialog.ShowNewFolderButton = $true",
+      "if ($env:ANY_AGENT_GUI_PICK_START -and (Test-Path -LiteralPath $env:ANY_AGENT_GUI_PICK_START)) { $dialog.SelectedPath = $env:ANY_AGENT_GUI_PICK_START }",
       "if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; [Console]::Out.Write($dialog.SelectedPath) }",
       "$owner.Dispose()",
     ].join("; ");
     return execText("powershell.exe", ["-NoProfile", "-STA", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
-      env: { ...process.env, WHEELHOUSE_PICK_START: start, WHEELHOUSE_PICK_TITLE: title },
+      env: { ...process.env, ANY_AGENT_GUI_PICK_START: start, ANY_AGENT_GUI_PICK_TITLE: title },
     });
   }
   if (process.platform === "darwin") {
@@ -721,7 +726,7 @@ for (const file of (await readdir(routesDir).catch(() => [])).filter((name) => n
     const mod = await import(pathToFileURL(join(routesDir, file)).href);
     await mod.default?.(routeCtx);
   } catch (error) {
-    console.error(`[wheelhouse] failed to load routes/${file}: ${error.stack || error}`);
+    console.error(`[any-agent-gui] failed to load routes/${file}: ${error.stack || error}`);
   }
 }
 
@@ -760,7 +765,7 @@ manager.on("session.first-result", async (live) => {
     live.meta.title = title;
     manager.emit("sessions.changed");
   } catch (error) {
-    console.warn(`[wheelhouse] could not title session ${live.id}: ${error.message}`); // the short local title stays
+    console.warn(`[any-agent-gui] could not title session ${live.id}: ${error.message}`); // the short local title stays
   }
 });
 
@@ -863,17 +868,17 @@ const server = createServer(async (req, res) => {
     json(res, 405, { error: "method not allowed" });
   } catch (error) {
     const status = error.status || 500;
-    if (status >= 500) console.error(`[wheelhouse] ${req.method} ${req.url}: ${error.stack || error}`);
+    if (status >= 500) console.error(`[any-agent-gui] ${req.method} ${req.url}: ${error.stack || error}`);
     json(res, status, { error: error.message || "unexpected error" });
   }
 });
 
 server.on("error", async (error) => {
   if (error.code === "EADDRINUSE" && (config.open || config.appWindow)) {
-    // Running `wheelhouse --app` again while it is already up just brings the window forward.
+    // Running `any-agent-gui --app` again while it is already up just brings the window forward.
     const running = await fetch(`http://${HOST}:${PORT}/api/health`).then((response) => response.ok).catch(() => false);
     if (running) {
-      console.log(`Wheelhouse is already running at http://${HOST}:${PORT}; opening it.`);
+      console.log(`${APP_NAME} is already running at http://${HOST}:${PORT}; opening it.`);
       openUi(`http://${HOST}:${PORT}`, uiOptions());
       setTimeout(() => process.exit(0), 3000); // let the helper start first
       return;
@@ -885,7 +890,7 @@ server.on("error", async (error) => {
 
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  console.log(`Wheelhouse ${PACKAGE.version} is running at ${url}`);
+  console.log(`${APP_NAME} ${PACKAGE.version} is running at ${url}`);
   console.log(`  profile:     ${config.activeProfile}${config.file ? ` (config: ${config.file})` : " (no config file)"}`);
   console.log(`  claude:      ${config.claudeBin || "bundled with the SDK"}`);
   console.log(`  default cwd: ${config.defaultCwd}`);

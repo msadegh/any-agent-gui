@@ -2,7 +2,7 @@
 //
 // The resets of an account are only offered to Claude Code itself (claude.ai answers other clients with
 // `ineligible_reason: "surface"`), and the command is an interactive terminal screen that the SDK cannot run, so
-// Wheelhouse starts the real CLI in a new console window and lets it list, choose and use them.
+// Any Agent GUI starts the real CLI in a new console window and lets it list, choose and use them.
 import { spawn, execFile } from "node:child_process";
 import { homedir } from "node:os";
 import { hasProfile, profileEnv, resolveCommand } from "../config.mjs";

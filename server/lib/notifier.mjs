@@ -2,6 +2,7 @@
 // answer or a plan review. The tray (server/tray/tray.ps1) polls them and shows native Windows notifications, so they
 // arrive even when the app window is closed; pages without a tray show them with the browser Notification API.
 import { EventEmitter } from "node:events";
+import { APP_NAME } from "./config.mjs";
 
 const MAX_ITEMS = 50;
 const PRESENCE_TTL_MS = 25_000; // the page re-sends its presence every ~10 s while it has focus
@@ -129,7 +130,7 @@ export class Notifier extends EventEmitter {
       id: (this.cursor += 1),
       kind,
       sessionId: sessionId || null,
-      title: (sessionId && this.titleOf(sessionId)) || "Wheelhouse",
+      title: (sessionId && this.titleOf(sessionId)) || APP_NAME,
       body,
       at: Date.now(),
     };

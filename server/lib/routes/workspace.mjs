@@ -5,6 +5,7 @@ import { realpath, readdir, stat, readFile, writeFile, rm, mkdir } from "node:fs
 
 import { StringDecoder } from "node:string_decoder";
 import { basename, dirname, isAbsolute, relative, resolve, sep, join } from "node:path";
+import { APP_NAME } from "../config.mjs";
 
 const MAX_DIFF_BYTES = 1_500_000;
 const MAX_LIST = 2000;
@@ -592,7 +593,7 @@ export default function register({ route, HttpError, fsgit, config }) {
   // or a token on screen with one click.
 
   function refuseCredentials(real) {
-    if (isCredentialPath(real)) throw new HttpError(403, "this file holds credentials; Wheelhouse does not open it");
+    if (isCredentialPath(real)) throw new HttpError(403, `this file holds credentials; ${APP_NAME} does not open it`);
   }
 
   /** Existence of the paths the chat mentions (relative ones against the session folder, then the repository root). Reads nothing. */
@@ -660,7 +661,7 @@ export default function register({ route, HttpError, fsgit, config }) {
 
   /** The editor to open files in: `editor` from the config, else VS Code / Cursor where they usually are, else `code` on the PATH. */
   async function findEditor() {
-    const configured = String(config?.editor || process.env.WHEELHOUSE_EDITOR || "").trim();
+    const configured = String(config?.editor || process.env.ANY_AGENT_GUI_EDITOR || "").trim();
     if (configured) {
       if (IS_WIN && /\.(cmd|bat)$/i.test(configured)) throw new HttpError(501, "set the editor to its .exe (a .cmd file cannot be started safely)");
       return configured;
@@ -679,7 +680,7 @@ export default function register({ route, HttpError, fsgit, config }) {
         if (await stat(exe).then((info) => info.isFile(), () => false)) return exe;
       }
     }
-    throw new HttpError(501, "no editor found: set \"editor\" in the Wheelhouse config to the path of your editor (for example Code.exe)");
+    throw new HttpError(501, `no editor found: set "editor" in the ${APP_NAME} config to the path of your editor (for example Code.exe)`);
   }
 
   route("POST", "/api/ws/fs/open", async ({ body }) => {
@@ -690,7 +691,7 @@ export default function register({ route, HttpError, fsgit, config }) {
     const action = String(body.action || "default");
     if (action !== "reveal") refuseCredentials(real);
     const line = Number.isInteger(body.line) && body.line > 0 && body.line < 10_000_000 ? body.line : 0;
-    const dry = Boolean(process.env.WHEELHOUSE_NO_OPEN); // tests: validate, but start nothing
+    const dry = Boolean(process.env.ANY_AGENT_GUI_NO_OPEN); // tests: validate, but start nothing
     if (action === "reveal") {
       if (!dry) {
         if (IS_WIN) await launch("explorer.exe", [`/select,${real}`]);

@@ -28,7 +28,7 @@ test("accepts loopback http origins and normalises shorthand", () => {
     ["  http://localhost:3000  ", "http://localhost:3000/"],
     ["http://localhost", "http://localhost/"],
   ]) {
-    const result = checkPreviewUrl(input, 4173);
+    const result = checkPreviewUrl(input, 4273);
     assert.equal(result.ok, true, input);
     assert.equal(result.url, href, input);
   }
@@ -71,7 +71,7 @@ test("rejects other hosts, schemes, userinfo and tricks", () => {
     ["//localhost:3000", "invalid"],
   ];
   for (const [input, reason] of rejected) {
-    const result = checkPreviewUrl(input, 4173);
+    const result = checkPreviewUrl(input, 4273);
     assert.equal(result.ok, false, `${input} should be rejected`);
     if (reason !== "invalid") assert.equal(result.reason, reason, input);
   }
@@ -79,7 +79,7 @@ test("rejects other hosts, schemes, userinfo and tricks", () => {
 
 test("the framed origin is always the one that was validated (hostile spellings normalise to loopback or fail)", () => {
   for (const input of ["http://127.1:3000", "http://0x7f.0.0.1:3000", "http://2130706433:3000", "http://localhost:3000\\@evil.com", "http://127.0.0.1:3000/\\@evil.com"]) {
-    const result = checkPreviewUrl(input, 4173);
+    const result = checkPreviewUrl(input, 4273);
     if (result.ok) {
       const url = new URL(result.url);
       assert.ok(PREVIEW_HOSTS.has(url.hostname), `${input} -> ${result.url}`);
@@ -88,20 +88,20 @@ test("the framed origin is always the one that was validated (hostile spellings 
   }
 });
 
-test("Wheelhouse's own port is rejected on every loopback spelling", () => {
+test("Any Agent GUI's own port is rejected on every loopback spelling", () => {
   for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
-    assert.deepEqual(checkPreviewUrl(`http://${host}:4173`, 4173), { ok: false, reason: "own-port" });
-    assert.equal(checkPreviewUrl(`http://${host}:4174`, 4173).ok, true);
+    assert.deepEqual(checkPreviewUrl(`http://${host}:4273`, 4273), { ok: false, reason: "own-port" });
+    assert.equal(checkPreviewUrl(`http://${host}:4274`, 4273).ok, true);
   }
-  assert.equal(checkPreviewUrl("4173", 4173).reason, "own-port");
+  assert.equal(checkPreviewUrl("4273", 4273).reason, "own-port");
   assert.equal(checkPreviewUrl("http://localhost", 80).reason, "own-port");
-  assert.equal(checkPreviewUrl("http://localhost:04173", 4173).reason, "own-port"); // leading zero is the same port
+  assert.equal(checkPreviewUrl("http://localhost:04273", 4273).reason, "own-port"); // leading zero is the same port
 });
 
 test("sandbox: allow-same-origin only for localhost / 127.0.0.1, never for files", () => {
-  assert.equal(sandboxForUrl(checkPreviewUrl("http://localhost:3000", 4173)), SANDBOX_APP);
-  assert.equal(sandboxForUrl(checkPreviewUrl("http://127.0.0.1:3000", 4173)), SANDBOX_APP);
-  assert.equal(sandboxForUrl(checkPreviewUrl("http://[::1]:3000", 4173)), SANDBOX_FILE);
+  assert.equal(sandboxForUrl(checkPreviewUrl("http://localhost:3000", 4273)), SANDBOX_APP);
+  assert.equal(sandboxForUrl(checkPreviewUrl("http://127.0.0.1:3000", 4273)), SANDBOX_APP);
+  assert.equal(sandboxForUrl(checkPreviewUrl("http://[::1]:3000", 4273)), SANDBOX_FILE);
   assert.equal(sandboxForUrl({ ok: false }), SANDBOX_FILE);
   assert.match(SANDBOX_APP, /allow-same-origin/);
   assert.doesNotMatch(SANDBOX_FILE, /allow-same-origin/);
@@ -110,10 +110,10 @@ test("sandbox: allow-same-origin only for localhost / 127.0.0.1, never for files
 });
 
 test("frameHref: [::1] is framed as localhost (CSP cannot name IPv6), the rest unchanged and re-validatable", () => {
-  assert.equal(frameHref(checkPreviewUrl("http://[::1]:3000/x?y=1", 4173)), "http://localhost:3000/x?y=1");
-  assert.equal(frameHref(checkPreviewUrl("http://127.0.0.1:3000", 4173)), "http://127.0.0.1:3000/");
+  assert.equal(frameHref(checkPreviewUrl("http://[::1]:3000/x?y=1", 4273)), "http://localhost:3000/x?y=1");
+  assert.equal(frameHref(checkPreviewUrl("http://127.0.0.1:3000", 4273)), "http://127.0.0.1:3000/");
   assert.equal(frameHref({ ok: false }), "");
-  assert.equal(checkPreviewUrl(frameHref(checkPreviewUrl("http://[::1]:4173", 9)), 4173).reason, "own-port");
+  assert.equal(checkPreviewUrl(frameHref(checkPreviewUrl("http://[::1]:4273", 9)), 4273).reason, "own-port");
 });
 
 test("isPreviewFile recognises project html/pdf paths but not URLs", () => {
@@ -138,7 +138,7 @@ test("launch.json: comments, trailing commas and the documented shape", () => {
       { "name": "web", "runtimeExecutable": "npm" },
     ],
   }`;
-  const { configs, error } = parseLaunchJson(text, { ownPort: 4173 });
+  const { configs, error } = parseLaunchJson(text, { ownPort: 4273 });
   assert.equal(error, undefined);
   assert.equal(configs[0].executable, "npm");
   assert.deepEqual(configs[0].args, ["run", "dev"]);
@@ -155,7 +155,7 @@ test("launch.json: comments, trailing commas and the documented shape", () => {
 
 test("launch.json: port defaults to 3000, own port and junk are refused", () => {
   assert.equal(validateConfiguration({ name: "a", runtimeExecutable: "npm" }).port, 3000);
-  assert.match(validateConfiguration({ name: "a", runtimeExecutable: "npm", port: 4173 }, { ownPort: 4173 }).error, /own port/);
+  assert.match(validateConfiguration({ name: "a", runtimeExecutable: "npm", port: 4273 }, { ownPort: 4273 }).error, /own port/);
   for (const raw of [
     null, [], "x", { name: "a" },
     { name: "a", runtimeExecutable: "" },
@@ -227,7 +227,7 @@ const q = (params) => `?${new URLSearchParams(params)}`;
 before(async () => {
   ownPort = await freePort();
   base = `http://127.0.0.1:${ownPort}`;
-  home = mkdtempSync(join(tmpdir(), "wheelhouse-pv-"));
+  home = mkdtempSync(join(tmpdir(), "any-agent-gui-pv-"));
   project = join(home, "project");
   outside = join(home, "outside");
   mkdirSync(join(project, ".claude"), { recursive: true });
@@ -256,10 +256,10 @@ before(async () => {
       { "name": "own", "runtimeExecutable": "node", "port": ${ownPort} },
     ]
   }`);
-  const configFile = join(home, "wheelhouse.config.json");
+  const configFile = join(home, "any-agent-gui.config.json");
   writeFileSync(configFile, JSON.stringify({ autoTitle: false, profiles: { default: { label: "Test", configDir: join(home, "claude") } } }));
   const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude") };
-  for (const key of ["WHEELHOUSE_CONFIG", "WHEELHOUSE_DATA_DIR", "WHEELHOUSE_PORT", "WHEELHOUSE_CWD", "WHEELHOUSE_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
+  for (const key of ["ANY_AGENT_GUI_CONFIG", "ANY_AGENT_GUI_DATA_DIR", "ANY_AGENT_GUI_PORT", "ANY_AGENT_GUI_CWD", "ANY_AGENT_GUI_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
   child = spawn(process.execPath, [join(root, "server", "index.mjs"), "--port", String(ownPort), "--config", configFile, "--data-dir", join(home, "data"), "--cwd", project], { env, stdio: "ignore" });
   for (let i = 0; i < 80; i += 1) {
     try {

@@ -6,6 +6,7 @@ import { createReadStream } from "node:fs";
 import { open, readFile, readdir, realpath, stat } from "node:fs/promises";
 import { connect } from "node:net";
 import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { APP_NAME } from "../config.mjs";
 
 export const COMMON_PORTS = [3000, 3001, 4200, 5000, 5173, 5174, 8000, 8080, 8888];
 export const MAX_LAUNCH_BYTES = 256 * 1024;
@@ -62,7 +63,7 @@ export function validateConfiguration(raw, { ownPort } = {}) {
     if (!Number.isInteger(raw.port) || raw.port < 1 || raw.port > 65535) return fail("port must be a whole number from 1 to 65535");
     port = raw.port;
   }
-  if (ownPort !== undefined && port === Number(ownPort)) return fail("port is Wheelhouse's own port");
+  if (ownPort !== undefined && port === Number(ownPort)) return fail(`port is ${APP_NAME}'s own port`);
   let executable;
   let args;
   if (raw.program !== undefined) {
@@ -75,7 +76,7 @@ export function validateConfiguration(raw, { ownPort } = {}) {
     if (raw.runtimeArgs !== undefined && !isStringArray(raw.runtimeArgs, 100)) return fail("runtimeArgs must be a list of strings");
     executable = raw.runtimeExecutable;
     args = raw.runtimeArgs || [];
-  } else return fail(raw.url !== undefined ? "url-only configurations cannot be started from Wheelhouse" : "needs runtimeExecutable or program");
+  } else return fail(raw.url !== undefined ? `url-only configurations cannot be started from ${APP_NAME}` : "needs runtimeExecutable or program");
   let env = {};
   if (raw.env !== undefined) {
     if (!raw.env || typeof raw.env !== "object" || Array.isArray(raw.env)) return fail("env must be an object");
@@ -218,7 +219,7 @@ export default function register({ route, config, HttpError, stat: statFn = stat
   route("POST", "/api/preview/probe", async ({ body }) => {
     const port = body?.port;
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw bad("port must be a whole number from 1 to 65535");
-    if (port === ownPort) throw bad("that is Wheelhouse's own port");
+    if (port === ownPort) throw bad(`that is ${APP_NAME}'s own port`);
     if (!COMMON_PORTS.includes(port)) {
       // Anything else must be a port the project's own launch.json declares.
       const launch = typeof body.cwd === "string" ? await loadLaunch(await projectRoot(body.cwd)) : null;

@@ -1,4 +1,4 @@
-// Scheduled tasks (see ../scheduler.mjs): recurring prompts that Wheelhouse starts as Claude Code sessions while it runs.
+// Scheduled tasks (see ../scheduler.mjs): recurring prompts that Any Agent GUI starts as Claude Code sessions while it runs.
 // Tasks live in <dataDir>/scheduled-tasks/<id>.json. Nothing runs unless the server pref `scheduledTasksEnabled` is true
 // (off by default); every run uses the account's usage like any other session. A task that names a session runs inside it:
 // its prompt joins that session's send queue (routes/outbox.mjs), so it waits like a typed message while the session is busy
@@ -32,7 +32,7 @@ export default function register({ route, config, manager, store, session, join 
     },
   });
   // A moment after the server is up: load the tasks, then look at what is due (one catch-up run per task that missed one).
-  scheduler.load().then(() => scheduler.start()).catch((error) => console.warn(`[wheelhouse] scheduled tasks were not loaded: ${error.message}`));
+  scheduler.load().then(() => scheduler.start()).catch((error) => console.warn(`[any-agent-gui] scheduled tasks were not loaded: ${error.message}`));
 
   // Everything: the switch, what is running, and the tasks with their next and last run.
   route("GET", "/api/schedule", async () => ({ ...scheduler.status(), tasks: await scheduler.list() }));

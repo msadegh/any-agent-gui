@@ -12,6 +12,7 @@ import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { APP_NAME } from "./config.mjs";
 
 export const CONTINUE_TEXT = "Please continue the task you were working on.";
 export const GRACE_MS = 3000; // a moment after the reset, so the limit is surely lifted
@@ -21,7 +22,7 @@ export const MAX_ITEMS = 50;
 export const RETRY_MS = [15_000, 60_000, 5 * 60_000]; // a send that failed is tried again after these waits, then paused
 export const SOFT_HOLD_MS = 5 * 60_000;
 export const INTERRUPTED_SEND =
-  "Wheelhouse stopped while this message was being sent, so it may or may not have reached Claude. Check the conversation, then try again or remove it.";
+  `${APP_NAME} stopped while this message was being sent, so it may or may not have reached Claude. Check the conversation, then try again or remove it.`;
 const NOTICE_TTL_MS = 12 * 60 * 60_000;
 const KEEP_IDLE_MS = 2 * 24 * 60 * 60_000; // a box that only remembers a setting (switch off, a run of continues) goes after this
 const BUSY = ["running", "starting", "requires_action"];

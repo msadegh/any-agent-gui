@@ -5,6 +5,7 @@ import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import { query as sdkQuery } from "@anthropic-ai/claude-agent-sdk";
 import { AsyncQueue } from "./async-queue.mjs";
+import { APP_NAME } from "./config.mjs";
 
 const MAX_BUFFER = 6000;
 const MAX_STREAM_EVENTS = 300;
@@ -19,7 +20,7 @@ const CHROME_HINT =
 
 /** Appended to the system prompt when artifacts are on: where visual deliverables go so the Artifacts pane can show them. */
 export const ARTIFACT_HINT =
-  "Wheelhouse shows visual deliverables (a page, dashboard, chart, diagram, document, SVG) in a side pane. Write each one as ONE self-contained file in .wheelhouse/artifacts/ under the current working directory, with a short kebab-case name: " +
+  `${APP_NAME} shows visual deliverables (a page, dashboard, chart, diagram, document, SVG) in a side pane. Write each one as ONE self-contained file in .wheelhouse/artifacts/ under the current working directory, with a short kebab-case name: ` +
   ".html (inline CSS and JS; network requests are blocked; no localStorage or cookies; for charts use the bundled Chart.js with <script src=\"/vendor/chart.umd.js\"></script> or libraries from cdnjs.cloudflare.com, cdn.jsdelivr.net or unpkg.com; responsive; dark and light via prefers-color-scheme; <html dir=\"rtl\"> and a Persian-capable font stack when the user writes Persian), .svg, .md, or .mmd (Mermaid source only, no code fences). " +
   "To revise one, edit the same file (every change is kept as a version) instead of creating a new file. Keep the chat reply to a short description, not the content. Do not use this for the user's project source files or for small snippets.";
 

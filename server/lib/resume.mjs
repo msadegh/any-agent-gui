@@ -1,4 +1,4 @@
-// Sessions that were working when Wheelhouse stopped (a restart, an update, a crash) and can be continued afterwards.
+// Sessions that were working when Any Agent GUI stopped (a restart, an update, a crash) and can be continued afterwards.
 //
 // While a session is working it is listed in <dir>/running.json (rewritten on every change and refreshed every 30 s so a
 // crash leaves a recent time behind). When the server shuts down it freezes that file first, so the sessions the

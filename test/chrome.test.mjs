@@ -34,13 +34,13 @@ test("the Settings toggle wins over the config file, both ways", () => {
 });
 
 test("only http and https links can be opened externally", () => {
-  process.env.WHEELHOUSE_NO_OPEN = "1";
+  process.env.ANY_AGENT_GUI_NO_OPEN = "1";
   try {
     assert.doesNotThrow(() => openExternal("https://example.com/a?b=1&c=2"));
     for (const bad of ["file:///C:/Windows/System32/calc.exe", "javascript:alert(1)", "ms-msdt:/x", "not a url", ""]) {
       assert.throws(() => openExternal(bad), undefined, bad);
     }
   } finally {
-    delete process.env.WHEELHOUSE_NO_OPEN;
+    delete process.env.ANY_AGENT_GUI_NO_OPEN;
   }
 });

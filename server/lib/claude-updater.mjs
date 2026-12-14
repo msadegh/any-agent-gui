@@ -1,14 +1,14 @@
 // Keeps the Claude Code executable of the active profile up to date.
 //
 // Claude Code lists only the models it knew about when it was built, so a new model (and new features) show up in
-// Wheelhouse only after the CLI is updated. A profile that sets CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC also turns off
-// the CLI's own auto-updater, so Wheelhouse does it, in two steps:
+// Any Agent GUI only after the CLI is updated. A profile that sets CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC also turns off
+// the CLI's own auto-updater, so Any Agent GUI does it, in two steps:
 //
-//   1. As soon as a newer version is published it is installed into Wheelhouse's own folder (<dataDir>/claude-code/<v>)
+//   1. As soon as a newer version is published it is installed into Any Agent GUI's own folder (<dataDir>/claude-code/<v>)
 //      and, once `--version` confirms it runs, used for every new Claude process and for the model list. Nothing that is
 //      running is touched: sessions that are working keep their process (and the old version) until it restarts.
 //   2. The profile's own installation (what the terminal uses) is updated too. The new version is first installed into a
-//      staging folder next to the real one (`npm install -g --prefix <prefix>/.wheelhouse-stage`) and checked there: the
+//      staging folder next to the real one (`npm install -g --prefix <prefix>/.any-agent-gui-stage`) and checked there: the
 //      native binary must exist, be of a sane size and run `--version`. npm exits 0 and leaves a 500-byte stub when the
 //      platform package (the ~350 MB @anthropic-ai/claude-code-<os>-<cpu> optional dependency) cannot be downloaded, so
 //      its exit code alone proves nothing. Only a verified stage is used, and only in a quiet moment (no session working,
@@ -37,7 +37,7 @@ const STAGE_TIMEOUT_MS = 60 * 60 * 1000; // slow proxies: the package is ~350 MB
 const MIN_BINARY_BYTES = 50 * 1024 * 1024; // the real binary is ~370 MB; the stub that npm leaves behind is 500 bytes
 const EXPECTED_BINARY_BYTES = 380 * 1024 * 1024; // for the progress estimate when the installed binary cannot be measured
 const PROGRESS_MS = 1500;
-const STAGE_DIR = ".wheelhouse-stage"; // inside the npm prefix, so a rename never crosses a volume
+const STAGE_DIR = ".any-agent-gui-stage"; // inside the npm prefix, so a rename never crosses a volume
 const BACKUP_DIR = ".claude-code-wh-old"; // inside node_modules/@anthropic-ai, next to the live package
 const EXIT_WAIT_MS = 8000; // the SDK gives a closed process 2 s, then 5 s more before it kills it
 const SHELL_SAFE = /^[^"%&|<>^\r\n]+$/; // what may go (quoted) through cmd.exe: no quotes, %VAR%, pipes or escapes
@@ -118,7 +118,7 @@ async function dirBytes(dir) {
 export class ClaudeUpdater extends EventEmitter {
   /**
    * @param {object} deps
-   * @param {object} deps.config     Wheelhouse config (claudeBin is what new processes run; dataDir)
+   * @param {object} deps.config     Any Agent GUI config (claudeBin is what new processes run; dataDir)
    * @param {object} deps.manager    SessionManager (sessions, hold())
    * @param {object} deps.catalog    Catalog (invalidate(), inflight)
    * @param {() => string|null} deps.profileBin  the active profile's own executable (what the terminal runs)
