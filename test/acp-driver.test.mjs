@@ -705,3 +705,67 @@ test("acp: unexpected child process exit reports error and closes; next message 
   assert.equal(recoveredReply.blocks.at(-1).text, "config=gemini-4-hydrogen/high/default");
   assert.equal(readAgentState(h.stateFile).spawnCount, 2);
 });
+
+test("acp: catalog probes session/new at most once per agent process unless forced, and refreshes from live updates", async (t) => {
+  const h = await setupAcpHarness({ agentOptions: { idleMs: 90 } });
+  t.after(h.cleanup);
+
+  // 1. Catalog loads without a live session (concurrent across folders and sequential) send only one `session/new`.
+  const [cat1, cat2] = await Promise.all([
+    h.routes.getCatalog({ cwd: h.projectA, agent: "antigravity" }),
+    h.routes.getCatalog({ cwd: h.projectB, agent: "antigravity" }),
+  ]);
+  const cat3 = await h.routes.getCatalog({ cwd: h.projectA, agent: "antigravity" });
+  assert.deepEqual(cat1.models.map((m) => m.value), ["gemini-4-neon", "gemini-4-hydrogen", "orchestrator-pro"]);
+  assert.deepEqual(cat2.models.map((m) => m.value), ["gemini-4-neon", "gemini-4-hydrogen", "orchestrator-pro"]);
+  assert.deepEqual(cat3.commands.map((c) => c.name), ["goal", "compact", "plan"]);
+
+  const countSessionNew = () => readAgentState(h.stateFile).calls.filter((c) => c.method === "session/new").length;
+  assert.equal(countSessionNew(), 1, "two catalog loads without a live session sent one session/new");
+
+  // 2. A forced reload without a live session may probe again.
+  await h.routes.getCatalog({ cwd: h.projectA, agent: "antigravity", force: true });
+  assert.equal(countSessionNew(), 2, "forced reload probed again when no session was live");
+
+  // 3. Live session `config_option_update` and `available_commands_update` refresh the kept catalog,
+  //    even after that live session closes.
+  const created = await h.routes.createSession({ cwd: h.projectA, meta: { agentId: "antigravity" }, start: true });
+  assert.equal(countSessionNew(), 3, "live session created its own session/new");
+  const live = h.manager.get(created.id);
+  await live.sendUser({ text: "dynamic-catalog-update" });
+  await live.turnDone;
+
+  const catWhileLive = await h.routes.getCatalog({ cwd: h.projectA, agent: "antigravity" });
+  assert.ok(catWhileLive.models.some((m) => m.value === "gemini-4-carbon"));
+  assert.ok(catWhileLive.commands.some((c) => c.name === "review"));
+  assert.equal(countSessionNew(), 3);
+
+  await live.close();
+  const catAfterClose = await h.routes.getCatalog({ cwd: h.projectB, agent: "antigravity" });
+  assert.ok(catAfterClose.models.some((m) => m.value === "gemini-4-carbon"), "kept refreshed models after session closed");
+  assert.ok(catAfterClose.commands.some((c) => c.name === "review"), "kept refreshed commands after session closed");
+  assert.equal(countSessionNew(), 3, "no new probe needed for the life of the same agent process");
+
+  // 4. Once that agent process stops on idle timeout, a new agent process probes once for its own lifetime.
+  const firstPid = readAgentState(h.stateFile).pids[0];
+  assert.ok(firstPid > 0);
+  const isProcessGone = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  assert.equal(
+    await waitFor(() => isProcessGone(firstPid), { timeoutMs: 2000 }),
+    true,
+    "first agent process exited after idle timeout",
+  );
+  const catNewProc = await h.routes.getCatalog({ cwd: h.projectA, agent: "antigravity" });
+  assert.equal(readAgentState(h.stateFile).spawnCount, 2, "new agent process started after idle shutdown");
+  assert.equal(countSessionNew(), 4, "new agent process probed once");
+  assert.deepEqual(catNewProc.models.map((m) => m.value), ["gemini-4-neon", "gemini-4-hydrogen", "orchestrator-pro"]);
+  await h.routes.getCatalog({ cwd: h.projectB, agent: "antigravity" });
+  assert.equal(countSessionNew(), 4, "second catalog load on new process reused its probe");
+});
