@@ -26,14 +26,14 @@ const freePort = () => new Promise((resolve) => {
 before(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  home = mkdtempSync(join(tmpdir(), "wheelhouse-art-"));
+  home = mkdtempSync(join(tmpdir(), "any-agent-gui-art-"));
   data = join(home, "data");
   project = join(home, "project");
   mkdirSync(project);
-  const configFile = join(home, "wheelhouse.config.json");
+  const configFile = join(home, "any-agent-gui.config.json");
   writeFileSync(configFile, JSON.stringify({ autoTitle: false, profiles: { default: { label: "Test", configDir: join(home, "claude") } } }));
   const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude") };
-  for (const key of ["WHEELHOUSE_CONFIG", "WHEELHOUSE_DATA_DIR", "WHEELHOUSE_PORT", "WHEELHOUSE_CWD", "WHEELHOUSE_WORKSPACE_ROOT", "WHEELHOUSE_ARTIFACTS", "CLAUDE_BIN"]) delete env[key];
+  for (const key of ["ANY_AGENT_GUI_CONFIG", "ANY_AGENT_GUI_DATA_DIR", "ANY_AGENT_GUI_PORT", "ANY_AGENT_GUI_CWD", "ANY_AGENT_GUI_WORKSPACE_ROOT", "ANY_AGENT_GUI_ARTIFACTS", "CLAUDE_BIN"]) delete env[key];
   child = spawn(process.execPath, [join(root, "server", "index.mjs"), "--port", String(port), "--config", configFile, "--data-dir", data, "--cwd", home], { env, stdio: "ignore" });
   for (let i = 0; i < 80; i += 1) {
     try {
@@ -293,8 +293,8 @@ test("the artifacts option defaults to on and can be turned off by config or env
   const env = { HOME: home, USERPROFILE: home };
   assert.equal(loadConfig({ argv: ["--config", none], env }).artifacts, true);
   assert.equal(loadConfig({ argv: ["--config", file], env }).artifacts, false);
-  assert.equal(loadConfig({ argv: ["--config", none], env: { ...env, WHEELHOUSE_ARTIFACTS: "0" } }).artifacts, false);
-  assert.equal(loadConfig({ argv: ["--config", file], env: { ...env, WHEELHOUSE_ARTIFACTS: "1" } }).artifacts, true);
+  assert.equal(loadConfig({ argv: ["--config", none], env: { ...env, ANY_AGENT_GUI_ARTIFACTS: "0" } }).artifacts, false);
+  assert.equal(loadConfig({ argv: ["--config", file], env: { ...env, ANY_AGENT_GUI_ARTIFACTS: "1" } }).artifacts, true);
 });
 
 test("the config endpoint reports the setting and PUT /api/prefs {artifacts} overrides it", async () => {

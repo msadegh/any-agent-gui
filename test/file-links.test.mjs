@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => {
 before(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  home = mkdtempSync(join(tmpdir(), "wheelhouse-links-"));
+  home = mkdtempSync(join(tmpdir(), "any-agent-gui-links-"));
   project = join(home, "project");
   mkdirSync(join(project, "src"), { recursive: true });
   writeFileSync(join(project, "src", "app.js"), "console.log(1);\n");
@@ -39,10 +39,10 @@ before(async () => {
   mkdirSync(join(home, ".ssh"));
   writeFileSync(join(home, ".ssh", "id_ed25519"), "PRIVATE");
   writeFileSync(join(home, "notes.txt"), "outside\n");
-  const configFile = join(home, "wheelhouse.config.json");
+  const configFile = join(home, "any-agent-gui.config.json");
   writeFileSync(configFile, JSON.stringify({ autoTitle: false, profiles: { default: { label: "Test", configDir: join(home, "claude") } } }));
-  const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude"), WHEELHOUSE_NO_OPEN: "1" };
-  for (const key of ["WHEELHOUSE_CONFIG", "WHEELHOUSE_DATA_DIR", "WHEELHOUSE_PORT", "WHEELHOUSE_CWD", "WHEELHOUSE_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
+  const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude"), ANY_AGENT_GUI_NO_OPEN: "1" };
+  for (const key of ["ANY_AGENT_GUI_CONFIG", "ANY_AGENT_GUI_DATA_DIR", "ANY_AGENT_GUI_PORT", "ANY_AGENT_GUI_CWD", "ANY_AGENT_GUI_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
   child = spawn(process.execPath, [join(root, "server", "index.mjs"), "--port", String(port), "--config", configFile, "--data-dir", join(home, "data"), "--cwd", home], { env, stdio: "ignore" });
   for (let i = 0; i < 80; i += 1) {
     try {
@@ -183,7 +183,7 @@ test("artifactWrites / toolResults pick Claude's writes to the artifacts folder 
 });
 
 test("every revision Claude writes is stored as a version, even when nobody opens the pane", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "wheelhouse-follow-"));
+  const dir = mkdtempSync(join(tmpdir(), "any-agent-gui-follow-"));
   try {
     const proj = join(dir, "proj");
     mkdirSync(join(proj, ".wheelhouse", "artifacts"), { recursive: true });

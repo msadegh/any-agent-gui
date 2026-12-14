@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyProfile, interpolate, loadConfig, parseJsonc, profileEnv, resolveCommand } from "../server/lib/config.mjs";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "wheelhouse-test-"));
+const tmp = () => mkdtempSync(join(tmpdir(), "any-agent-gui-test-"));
 
 test("parseJsonc accepts comments and trailing commas but keeps strings intact", () => {
   const value = parseJsonc(`{
@@ -26,11 +26,58 @@ test("interpolate expands ${VAR}, ${VAR:-fallback} and a leading ~", () => {
 });
 
 test("loadConfig without a file yields one default profile", () => {
-  const config = loadConfig({ argv: [], env: {}, home: tmp(), cwd: tmp() });
+  const home = tmp();
+  const config = loadConfig({ argv: [], env: {}, home, cwd: tmp() });
   assert.deepEqual(Object.keys(config.profiles), ["default"]);
-  assert.equal(config.port, 4173);
+  assert.equal(config.port, 4273);
+  assert.equal(config.dataDir, join(home, ".any-agent-gui"));
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.defaults.model, "default");
+});
+
+test("loadConfig resolves config file precedence and ANY_AGENT_GUI_* environment variables", () => {
+  const home = tmp();
+  const cwd = tmp();
+  const homeDir = join(home, ".any-agent-gui");
+  mkdirSync(homeDir, { recursive: true });
+  const homeCfg = join(homeDir, "config.json");
+  const cwdCfg = join(cwd, "any-agent-gui.config.json");
+  const envCfg = join(tmp(), "env.json");
+  const flagCfg = join(tmp(), "flag.json");
+  writeFileSync(homeCfg, JSON.stringify({ port: 4301 }));
+  assert.equal(loadConfig({ argv: [], env: {}, home, cwd }).file, homeCfg);
+  writeFileSync(cwdCfg, JSON.stringify({ port: 4302 }));
+  assert.equal(loadConfig({ argv: [], env: {}, home, cwd }).file, cwdCfg);
+  writeFileSync(envCfg, JSON.stringify({ port: 4303 }));
+  assert.equal(loadConfig({ argv: [], env: { ANY_AGENT_GUI_CONFIG: envCfg }, home, cwd }).file, envCfg);
+  writeFileSync(flagCfg, JSON.stringify({ port: 4304 }));
+  assert.equal(loadConfig({ argv: ["--config", flagCfg], env: { ANY_AGENT_GUI_CONFIG: envCfg }, home, cwd }).file, flagCfg);
+
+  const customData = join(tmp(), "data");
+  const customRoot = join(tmp(), "ws");
+  const configured = loadConfig({
+    argv: [],
+    env: {
+      ANY_AGENT_GUI_PORT: "4555",
+      ANY_AGENT_GUI_DATA_DIR: customData,
+      ANY_AGENT_GUI_CWD: cwd,
+      ANY_AGENT_GUI_WORKSPACE_ROOT: customRoot,
+      ANY_AGENT_GUI_SYSTEM_PROMPT: "Custom prompt",
+      ANY_AGENT_GUI_CHROME: "1",
+      ANY_AGENT_GUI_EDITOR: "vim",
+      ANY_AGENT_GUI_AUTO_TITLE: "0",
+    },
+    home,
+    cwd: tmp(),
+  });
+  assert.equal(configured.port, 4555);
+  assert.equal(configured.dataDir, customData);
+  assert.equal(configured.defaultCwd, cwd);
+  assert.equal(configured.workspaceRoot, customRoot);
+  assert.equal(configured.systemPromptAppend, "Custom prompt");
+  assert.equal(configured.chrome, true);
+  assert.equal(configured.editor, "vim");
+  assert.equal(configured.autoTitle, false);
 });
 
 test("tray is off by default, switched on by --tray or the file, and shortcuts are configurable", () => {
@@ -48,7 +95,7 @@ test("tray is off by default, switched on by --tray or the file, and shortcuts a
 
 test("loadConfig reads a file, applies flags and normalizes profiles", () => {
   const dir = tmp();
-  const file = join(dir, "wheelhouse.config.json");
+  const file = join(dir, "any-agent-gui.config.json");
   writeFileSync(file, JSON.stringify({
     port: 5000,
     defaultProfile: "gateway",

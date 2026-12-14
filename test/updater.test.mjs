@@ -80,7 +80,7 @@ async function setup({ installed = "2.1.309", latest = "2.1.322", copy = "ok", s
   });
   Object.assign(ctx, { updater, config, manager, catalog, write, done: () => rm(root, { recursive: true, force: true }) });
   ctx.version = (path = OWN) => versionIn(path);
-  ctx.leftovers = () => [existsSync(join(prefix, ".wheelhouse-stage")), existsSync(join(prefix, "node_modules", "@anthropic-ai", ".claude-code-wh-old"))];
+  ctx.leftovers = () => [existsSync(join(prefix, ".any-agent-gui-stage")), existsSync(join(prefix, "node_modules", "@anthropic-ai", ".claude-code-wh-old"))];
   return ctx;
 }
 
@@ -100,7 +100,7 @@ test("a newer version is used at once for new processes, even while sessions wor
       assert.equal(ctx.version(), "2.1.309");
       assert.deepEqual(updated, [{ from: "2.1.309", to: "2.1.322" }]);
       assert.equal(ctx.updater.status().phase, "waiting");
-      assert.equal(ctx.version(join(ctx.prefix, ".wheelhouse-stage", REL, "bin", "claude.exe")), "2.1.322");
+      assert.equal(ctx.version(join(ctx.prefix, ".any-agent-gui-stage", REL, "bin", "claude.exe")), "2.1.322");
     }
     if (sleeps === 3) busy.state = "idle";
   };
@@ -214,7 +214,7 @@ test("a swap that was interrupted between the two renames is repaired at start",
   assert.ok(!existsSync(backup));
   // a working install keeps nothing of an old backup or a half staged folder
   await ctx.write(join(backup, "x"), "old");
-  await ctx.write(join(ctx.prefix, ".wheelhouse-stage", "x"), "half");
+  await ctx.write(join(ctx.prefix, ".any-agent-gui-stage", "x"), "half");
   await ctx.updater.useInstalled();
   assert.deepEqual(ctx.leftovers(), [false, false]);
   assert.equal(ctx.version(), "2.1.309");

@@ -1,4 +1,4 @@
-# Wheelhouse tray host (Windows). Started by the server with --tray (see server/lib/tray.mjs).
+# Any Agent GUI tray host (Windows). Started by the server with --tray (see server/lib/tray.mjs).
 # Shows a notification-area icon: click = open the app window, right-click = menu (open, open in browser, start with
 # Windows, quit). Registers global shortcuts. "Quit" stops the server and every window completely.
 # Keep this file ASCII only: Windows PowerShell 5.1 reads BOM-less files as ANSI.
@@ -17,7 +17,7 @@ param(
   [switch]$SelfTest
 )
 $ErrorActionPreference = "Stop"
-$AppName = "Wheelhouse"
+$AppName = "Any Agent GUI"
 
 # Written to a file directly: event handlers have no pipeline and the process has no visible console.
 function Log([string]$message) {
@@ -175,7 +175,7 @@ function Quit-All {
 
 # ---- notification identity -------------------------------------------------------------------------------------
 # Without its own AppUserModelID a notification is labelled "Windows PowerShell" (the process that owns the icon).
-# A Start menu shortcut that carries the id gives it the name and icon of Wheelhouse.
+# A Start menu shortcut that carries the id gives it the name and icon of Any Agent GUI.
 try {
   $startLink = Join-Path ([Environment]::GetFolderPath("Programs")) "$AppName.lnk"
   if ($LaunchVbs -and -not (Test-Path $startLink)) {
@@ -186,9 +186,9 @@ try {
     $link.Description = $AppName
     if ($IconFile -and (Test-Path $IconFile)) { $link.IconLocation = "$IconFile,0" }
     $link.Save()
-    [void][WhNative]::TagShortcut($startLink, "Wheelhouse.Tray")
+    [void][WhNative]::TagShortcut($startLink, "AnyAgentGUI.Tray")
   }
-  [void][WhNative]::SetCurrentProcessExplicitAppUserModelID("Wheelhouse.Tray")
+  [void][WhNative]::SetCurrentProcessExplicitAppUserModelID("AnyAgentGUI.Tray")
 } catch { Log "notification identity not set: $($_.Exception.Message)" }
 
 # ---- UI --------------------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// Settings → Diagnostics: read-only facts about the Claude Code install Wheelhouse runs, plus a few
+// Settings → Diagnostics: read-only facts about the Claude Code install Any Agent GUI runs, plus a few
 // allow-listed CLI checks. Nothing here changes settings; the client never sends arguments, only a check id.
 import { readFile, stat } from "node:fs/promises";
 import { arch, homedir, release, type } from "node:os";

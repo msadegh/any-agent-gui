@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { LoginFlows } from "../server/lib/login.mjs";
 
 // A stand-in for `claude auth login`: prints a link, waits for a code on stdin, accepts exactly one.
-const dir = mkdtempSync(join(tmpdir(), "wheelhouse-login-"));
+const dir = mkdtempSync(join(tmpdir(), "any-agent-gui-login-"));
 const fake = join(dir, "fake-cli.mjs");
 writeFileSync(fake, `
 if (process.argv.slice(2).join(" ") !== "auth login") { console.error("unexpected arguments"); process.exit(2); }

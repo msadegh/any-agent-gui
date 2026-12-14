@@ -1,7 +1,7 @@
-// Scheduled tasks: recurring prompts that Wheelhouse itself starts as Claude Code sessions while it is running.
+// Scheduled tasks: recurring prompts that Any Agent GUI itself starts as Claude Code sessions while it is running.
 //
 // Modelled on Claude Code Desktop's scheduled tasks: a task has a name, a prompt, a folder, a frequency (manual, hourly,
-// daily, weekdays, weekly), a model, a permission mode and optional worktree isolation. Runs happen only while Wheelhouse
+// daily, weekdays, weekly), a model, a permission mode and optional worktree isolation. Runs happen only while Any Agent GUI
 // is running; after a restart one run is caught up for the most recent missed time (not older than 7 days). Every run is
 // a new session, kept in a run log (last 50 per task), unless the task names a session (`sessionId`): then the prompt is
 // delivered to that existing session through the server-side send queue (outbox.mjs), like a message typed there.
@@ -12,6 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
+import { APP_NAME } from "./config.mjs";
 
 // ---- vocabulary ----------------------------------------------------------------------
 export const FREQUENCIES = ["manual", "hourly", "daily", "weekdays", "weekly"];
@@ -181,7 +182,7 @@ export class TaskScheduler {
   /**
    * dir:       folder for the task files (<dataDir>/scheduled-tasks)
    * manager:   SessionManager (create(), emit())
-   * config:    Wheelhouse config (systemPromptAppend is kept in front of the unattended note)
+   * config:    Any Agent GUI config (systemPromptAppend is kept in front of the unattended note)
    * enabled(): the global "Scheduled tasks enabled" switch
    * annotate(sessionId, meta): remember a run's session name for the session list (store.patchSessionMeta)
    * now():     clock in ms (tests inject their own)
@@ -240,7 +241,7 @@ export class TaskScheduler {
             waiting.push(run); // the prompt is still in the send queue, which survived the restart: keep waiting for it
           } else if (run.status === "queued" || run.status === "running") {
             run.status = "failed"; // the process that owned it is gone
-            run.error = "Wheelhouse was closed before this run finished";
+            run.error = `${APP_NAME} was closed before this run finished`;
             run.endedAt = run.endedAt || Number(raw.updatedAt) || this.now();
           }
         }
@@ -253,7 +254,7 @@ export class TaskScheduler {
         });
         for (const run of waiting) this.attach(this.tasks.get(raw.id), run);
       } catch (error) {
-        console.warn(`[wheelhouse] scheduled task file ${file} was not loaded: ${error.message}`);
+        console.warn(`[any-agent-gui] scheduled task file ${file} was not loaded: ${error.message}`);
       }
     }
     return this;
@@ -267,7 +268,7 @@ export class TaskScheduler {
       const tmp = `${path}.tmp`;
       await writeFile(tmp, JSON.stringify(task, null, 2), "utf8");
       await rename(tmp, path);
-    }).catch((error) => console.warn(`[wheelhouse] could not save scheduled task ${task.id}: ${error.message}`));
+    }).catch((error) => console.warn(`[any-agent-gui] could not save scheduled task ${task.id}: ${error.message}`));
     return this.writing;
   }
 
@@ -417,7 +418,7 @@ export class TaskScheduler {
     const saved = this.addRun(task, run);
     if (task.sessionId) {
       // Inside an existing session: the send queue does the waiting, so this must not hold the one run slot for hours.
-      this.deliver(task, run).catch((error) => console.warn(`[wheelhouse] scheduled run could not be delivered: ${error.message}`));
+      this.deliver(task, run).catch((error) => console.warn(`[any-agent-gui] scheduled run could not be delivered: ${error.message}`));
       return saved.then(() => run);
     }
     this.queue.push({ taskId: task.id, runId: run.id });
@@ -474,7 +475,7 @@ export class TaskScheduler {
           await this.save(task);
           continue;
         }
-        await this.execute(task, run).catch((error) => console.warn(`[wheelhouse] scheduled run failed to start: ${error.message}`));
+        await this.execute(task, run).catch((error) => console.warn(`[any-agent-gui] scheduled run failed to start: ${error.message}`));
       }
     })().finally(() => {
       this.loop = null;
@@ -754,8 +755,8 @@ export class TaskScheduler {
 
   start() {
     this.stop();
-    this.tick().catch((error) => console.warn(`[wheelhouse] scheduler tick failed: ${error.message}`));
-    this.timer = setInterval(() => this.tick().catch((error) => console.warn(`[wheelhouse] scheduler tick failed: ${error.message}`)), this.tickMs);
+    this.tick().catch((error) => console.warn(`[any-agent-gui] scheduler tick failed: ${error.message}`));
+    this.timer = setInterval(() => this.tick().catch((error) => console.warn(`[any-agent-gui] scheduler tick failed: ${error.message}`)), this.tickMs);
     this.timer.unref?.();
   }
 
@@ -764,12 +765,12 @@ export class TaskScheduler {
     this.timer = null;
   }
 
-  /** Wheelhouse is shutting down: end the run that is working. */
+  /** Any Agent GUI is shutting down: end the run that is working. */
   shutdown() {
     this.stop();
     this.queue = [];
     for (const watcher of [...this.watchers.values()]) watcher.detach(); // what still waits in the send queue is kept
-    this.current?.stop({ status: "stopped", error: "Wheelhouse was closed" });
+    this.current?.stop({ status: "stopped", error: `${APP_NAME} was closed` });
   }
 }
 

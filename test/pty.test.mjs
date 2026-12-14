@@ -93,7 +93,7 @@ function makeService(overrides = {}) {
   const service = createPtyService({ HttpError, loadPty: async () => fake.api, env: () => ({ PATH: process.env.PATH, Path: process.env.Path, SECRET_KEY: "from-profile", GONE: undefined }), platform: process.platform === "win32" ? "win32" : "linux", ...overrides });
   return { service, fake };
 }
-const workdir = mkdtempSync(join(tmpdir(), "wheelhouse-pty-"));
+const workdir = mkdtempSync(join(tmpdir(), "any-agent-gui-pty-"));
 
 test("info reports unavailability when node-pty cannot be loaded, and open is refused with 501", async () => {
   const service = createPtyService({ HttpError, loadPty: async () => { throw new Error("Cannot find package 'node-pty'\nstack..."); } });
@@ -124,6 +124,7 @@ test("open validates shell, size and cwd, uses the profile environment, and enfo
   assert.equal(proc.options.env.SECRET_KEY, "from-profile");
   assert.ok(!("GONE" in proc.options.env));
   assert.equal(proc.options.env.TERM, "xterm-256color");
+  assert.equal(proc.options.env.TERM_PROGRAM, "any-agent-gui");
   assert.equal(proc.options.cwd, a.cwd);
 
   await service.open({ cwd: workdir });
@@ -237,12 +238,12 @@ const api = (path, init = {}) => fetch(base + path, { ...init, headers: { origin
 before(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  home = mkdtempSync(join(tmpdir(), "wheelhouse-pty-srv-"));
+  home = mkdtempSync(join(tmpdir(), "any-agent-gui-pty-srv-"));
   mkdirSync(join(home, "claude"));
-  const configFile = join(home, "wheelhouse.config.json");
+  const configFile = join(home, "any-agent-gui.config.json");
   writeFileSync(configFile, JSON.stringify({ autoTitle: false, profiles: { default: { label: "Test", configDir: join(home, "claude") } } }));
   const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude") };
-  for (const key of ["WHEELHOUSE_CONFIG", "WHEELHOUSE_DATA_DIR", "WHEELHOUSE_PORT", "WHEELHOUSE_CWD", "WHEELHOUSE_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
+  for (const key of ["ANY_AGENT_GUI_CONFIG", "ANY_AGENT_GUI_DATA_DIR", "ANY_AGENT_GUI_PORT", "ANY_AGENT_GUI_CWD", "ANY_AGENT_GUI_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
   child = spawn(process.execPath, [join(root, "server", "index.mjs"), "--port", String(port), "--config", configFile, "--data-dir", join(home, "data"), "--cwd", home], { env, stdio: "ignore" });
   for (let i = 0; i < 80; i += 1) {
     try {

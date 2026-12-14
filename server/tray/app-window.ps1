@@ -81,7 +81,7 @@ public static class WhNative {
 "@
 }
 
-$script:WhAppId = "Wheelhouse.Window"
+$script:WhAppId = "AnyAgentGUI.Window"
 
 # Browser processes that belong to the app profile (the main process has no --type= argument).
 function Get-AppProcess([string]$ProfileDir) {
@@ -101,7 +101,7 @@ function Get-AppWindowHandle([string]$ProfileDir) {
 function Set-AppWindowIdentity([IntPtr]$Handle, [string]$IconFile, [string]$LaunchVbs) {
   $relaunch = ""
   if ($LaunchVbs) { $relaunch = "`"" + (Join-Path $env:WINDIR "System32\wscript.exe") + "`" `"$LaunchVbs`"" }
-  try { [void][WhNative]::Identify($Handle, $script:WhAppId, $relaunch, $IconFile, "Wheelhouse") } catch { }
+  try { [void][WhNative]::Identify($Handle, $script:WhAppId, $relaunch, $IconFile, "Any Agent GUI") } catch { }
 }
 
 function Show-AppWindow([string]$ProfileDir, [string]$IconFile = "", [string]$LaunchVbs = "") {

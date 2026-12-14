@@ -35,7 +35,7 @@
     "i18n"
   ],
   "bin": {
-    "wheelhouse": "bin/wheelhouse.mjs"
+    "any-agent-gui": "bin/any-agent-gui.mjs"
   },
   "files": [
     "bin",
@@ -48,7 +48,7 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
-    "start": "node bin/wheelhouse.mjs",
+    "start": "node bin/any-agent-gui.mjs",
     "dev": "node --watch server/index.mjs",
     "test": "node --test",
     "lint": "eslint .",

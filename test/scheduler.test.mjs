@@ -240,7 +240,7 @@ test("after a restart one catch-up run is made, from the saved state", async () 
     await ctx.scheduler.idle();
     await ctx.scheduler.flush();
     assert.equal(ctx.manager.sessions.length, 1);
-    // Wheelhouse is closed for 3 days; the next start finds three missed times and runs the latest one
+    // Any Agent GUI is closed for 3 days; the next start finds three missed times and runs the latest one
     const restarted = await ctx.make().load();
     ctx.clock.now = at(6, 13, 10, 0);
     const fired = await restarted.tick();
@@ -500,7 +500,7 @@ test("the run log keeps only the newest runs", async () => {
 
 // ---- inside an existing session ----------------------------------------------------------
 // The real send queue (Outbox) with a fake session: what a scheduled prompt does when the session is idle, busy, held by a
-// usage limit, closed, or when Wheelhouse restarts.
+// usage limit, closed, or when Any Agent GUI restarts.
 const SESSION = "0cbdcfd7-f8c7-4e5e-9660-d108c3201124";
 
 async function until(check, what = "condition") {
@@ -786,7 +786,7 @@ test("in a session: a scheduled time delivers the prompt and the next one is ski
   } finally { await ctx.cleanup(); }
 });
 
-test("in a session: a prompt still waiting survives a restart of Wheelhouse and its run carries on", async () => {
+test("in a session: a prompt still waiting survives a restart of Any Agent GUI and its run carries on", async () => {
   const ctx = await inSession();
   try {
     const live = ctx.open(SESSION, ctx.folder);
@@ -795,7 +795,7 @@ test("in a session: a prompt still waiting survives a restart of Wheelhouse and 
     await ctx.scheduler.runNow(created.id);
     await until(() => ctx.outbox.view(SESSION)?.items.length === 1);
     await ctx.scheduler.flush();
-    ctx.scheduler.shutdown(); // Wheelhouse closes: the queue file stays
+    ctx.scheduler.shutdown(); // Any Agent GUI closes: the queue file stays
     await ctx.scheduler.flush();
     const reloaded = await ctx.make().load();
     try {
@@ -954,7 +954,7 @@ test("in a session: after a restart that missed the weekly time, one catch-up pr
   try {
     ctx.open(SESSION, ctx.folder);
     const created = await ctx.create({ frequency: "weekly", weekday: 3, time: "15:45" });
-    ctx.scheduler.shutdown(); // Wheelhouse is closed over Wednesday 15:45
+    ctx.scheduler.shutdown(); // Any Agent GUI is closed over Wednesday 15:45
     await ctx.scheduler.flush();
     ctx.clock.now = at(6, 11, 9, 0); // Thursday morning
     const restarted = await ctx.make().load();

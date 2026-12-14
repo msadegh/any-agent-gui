@@ -1,4 +1,4 @@
-// Continue sessions that were working when Wheelhouse stopped (see ../resume.mjs). Automatic continue is off by default.
+// Continue sessions that were working when Any Agent GUI stopped (see ../resume.mjs). Automatic continue is off by default.
 import { InterruptedSessions } from "../resume.mjs";
 
 export default function register({ route, config, manager, store, session, join, HttpError }) {

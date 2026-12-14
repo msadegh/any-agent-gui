@@ -1,4 +1,4 @@
-// Claude Code processes Wheelhouse starts outside sessions: sign-ins, the /limit-reset console window, `claude plugin …`
+// Claude Code processes Any Agent GUI starts outside sessions: sign-ins, the /limit-reset console window, `claude plugin …`
 // runs, profile checks, title requests. The updater must not swap or delete the files one of them runs.
 
 /** id -> { bin, alive, keepUntil } */

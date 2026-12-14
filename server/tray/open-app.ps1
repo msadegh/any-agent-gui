@@ -1,4 +1,4 @@
-# Focus-or-open the app window once (used by `wheelhouse --app` on Windows). See app-window.ps1.
+# Focus-or-open the app window once (used by `any-agent-gui --app` on Windows). See app-window.ps1.
 param(
   [Parameter(Mandatory = $true)][string]$Url,
   [string]$Browser = "",

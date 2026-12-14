@@ -33,7 +33,7 @@ export function startTray({ config, url, serverPid = process.pid }) {
     "-AutostartVbs", q(assets.autostartVbs),
     "-LogPath", q(join(config.dataDir, "tray.log")),
   ];
-  if (process.env.WHEELHOUSE_TRAY_SELFTEST) args.push("-SelfTest");
+  if (process.env.ANY_AGENT_GUI_TRAY_SELFTEST) args.push("-SelfTest");
   // `start /B` through cmd: a direct child of a non-detached spawn dies with the server (libuv job object), which
   // would leave a ghost icon. Started this way the tray survives, notices the server is gone and removes itself.
   const child = spawn("cmd.exe", ["/d", "/s", "/c", `"start "" /B powershell.exe ${args.join(" ")}"`], {
@@ -41,6 +41,6 @@ export function startTray({ config, url, serverPid = process.pid }) {
     windowsVerbatimArguments: true,
     stdio: "ignore",
   });
-  child.on("error", (error) => console.error(`[wheelhouse] tray failed to start: ${error.message}`));
+  child.on("error", (error) => console.error(`[any-agent-gui] tray failed to start: ${error.message}`));
   child.unref();
 }
