@@ -21,7 +21,6 @@ export const fa = {
   "Default for new sessions": "پیش‌فرض سشن‌های جدید",
   "Default agent": "ایجنت پیش‌فرض",
   "Used by the New session button and the + next to a project.": "دکمهٔ «سشن جدید» و دکمهٔ + کنار هر پروژه از آن استفاده می‌کنند.",
-  "Status": "وضعیت",
   "Ready": "آماده",
   "Not available": "در دسترس نیست",
   "Could not run the agent.": "اجرای ایجنت ممکن نشد.",
@@ -57,6 +56,19 @@ export const fa = {
   "Ask before edits and commands, per your permission settings.": "طبق تنظیمات دسترسی شما، قبل از ویرایش و اجرای فرمان می‌پرسد.",
   "Approve file edits in the workspace without asking.": "ویرایش فایل‌های پروژه را بدون پرسیدن تأیید می‌کند.",
   "Plan carefully before executing a task.": "قبل از انجام کار، با دقت برنامه‌ریزی می‌کند.",
+  // ZCode's modes
+  "Ask before editing files or running commands": "قبل از ویرایش فایل یا اجرای فرمان می‌پرسد",
+  "Allow file edits, ask before commands": "ویرایش فایل آزاد است؛ قبل از اجرای فرمان می‌پرسد",
+  "Read and plan only, no edits or commands": "فقط خواندن و برنامه‌ریزی؛ بدون ویرایش یا فرمان",
+  "Allow safe actions, ask before risky commands": "کارهای امن آزاد است؛ قبل از فرمان‌های پرخطر می‌پرسد",
+  "Run without asking for approval": "بدون گرفتن تأیید اجرا می‌کند",
+  // Codex's presets
+  "Read files only; ask before untrusted actions": "فقط خواندن فایل‌ها؛ قبل از کارهای نامطمئن می‌پرسد",
+  "Workspace write sandbox; ask before commands and edits": "سندباکس با اجازهٔ نوشتن در پروژه؛ قبل از فرمان و ویرایش می‌پرسد",
+  "Workspace write sandbox; ask only when escalation is requested": "سندباکس با اجازهٔ نوشتن در پروژه؛ فقط وقتی دسترسی بیشتری لازم شود می‌پرسد",
+  "No approvals and no filesystem sandbox": "بدون تأیید و بدون سندباکس فایل‌ها",
+  "Ask before commands and edits (sandbox unavailable on this host)": "قبل از فرمان و ویرایش می‌پرسد (سندباکس روی این سیستم در دسترس نیست)",
+  "Ask only when escalation is requested (sandbox unavailable on this host)": "فقط وقتی دسترسی بیشتری لازم شود می‌پرسد (سندباکس روی این سیستم در دسترس نیست)",
 
   // ApplyPatch card
   "Patch": "وصله",
