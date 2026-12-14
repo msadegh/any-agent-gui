@@ -1,7 +1,7 @@
 // Top bar: title (rename), folder / branch / model chips, panel toggles.
 import { h, ibtn, shortPath, formatCost } from "../core/dom.js";
 import { icon } from "../core/icons.js";
-import { t } from "../core/i18n.js";
+import { APP_NAME, t } from "../core/i18n.js";
 import { app, bus, currentConv } from "../core/state.js";
 import { api } from "../core/api.js";
 import { newSession, promptRename } from "../session.js";
@@ -73,7 +73,7 @@ export function mountTopbar(root) {
     openBtn.classList.toggle("hidden", !document.body.classList.contains("sidebar-closed"));
     newBtn.classList.toggle("hidden", !document.body.classList.contains("sidebar-closed"));
     inspBtn.classList.toggle("active", document.body.classList.contains("inspector-open"));
-    document.title = `${name} · Wheelhouse`;
+    document.title = `${name} · ${APP_NAME}`;
   }
 
   for (const event of ["current", "sessions", "meta", "layout", "live", "catalog"]) bus.on(event, render);

@@ -1,4 +1,4 @@
-// Scheduled tasks: a Settings page for recurring prompts that Wheelhouse starts as Claude Code sessions while it is open
+// Scheduled tasks: a Settings page for recurring prompts that Any Agent GUI starts as Claude Code sessions while it is open
 // (server side: server/lib/scheduler.mjs and server/lib/routes/schedule.mjs). Modelled on Claude Code Desktop's
 // scheduled tasks: name, prompt, folder, frequency, model, permission mode, run now, pause, history. A task can also run
 // inside an existing session: its prompt then joins that session's send queue instead of starting a new session.
@@ -220,7 +220,7 @@ registerSettingsSection({
     let data = null;
     el.append(
       h("h2", t("Scheduled tasks")),
-      h("p.lead", t("Recurring prompts that Wheelhouse starts as Claude Code sessions: a daily code review, a morning briefing, a dependency check.")),
+      h("p.lead", t("Recurring prompts that Any Agent GUI starts as Claude Code sessions: a daily code review, a morning briefing, a dependency check.")),
       host,
     );
 
@@ -299,7 +299,7 @@ registerSettingsSection({
         const wanted = switchInput.checked;
         if (wanted && !(await confirmDialog({
           title: t("Turn on scheduled tasks?"),
-          message: t("From now on tasks start by themselves while Wheelhouse is open. Every run uses your account's usage, so check each task's folder, instructions and permission mode first."),
+          message: t("From now on tasks start by themselves while Any Agent GUI is open. Every run uses your account's usage, so check each task's folder, instructions and permission mode first."),
           confirmLabel: t("Turn on"),
         }))) {
           switchInput.checked = false;
@@ -308,7 +308,7 @@ registerSettingsSection({
         await act(() => api.put("/api/schedule/enabled", { enabled: wanted }));
       });
       host.replaceChildren(
-        h("div.banner.info", icon("info", 14), h("span", t("Tasks run only while Wheelhouse is open and this computer is awake. After a restart, a task that missed a run is run once for its latest missed time (within the last 7 days). Each run is a new session (or goes into the session you chose) and uses your account's usage."))),
+        h("div.banner.info", icon("info", 14), h("span", t("Tasks run only while Any Agent GUI is open and this computer is awake. After a restart, a task that missed a run is run once for its latest missed time (within the last 7 days). Each run is a new session (or goes into the session you chose) and uses your account's usage."))),
         data.timeZone ? h("p.muted.small", { dir: "auto" }, t("Times are read in this computer's time zone: {zone}.", { zone: data.timeZone })) : null,
         h(
           "div.group",

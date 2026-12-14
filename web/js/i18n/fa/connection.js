@@ -1,6 +1,6 @@
 export const fa = {
   Connection: "اتصال",
-  "Choose which Claude Code installation Wheelhouse runs. Profiles live in your config file and can point at another executable, a wrapper, or a gateway.": "انتخاب کنید Wheelhouse کدام نصب Claude Code را اجرا کند. پروفایل‌ها در فایل پیکربندی شما هستند و می‌توانند به فایل اجرایی دیگر، یک wrapper یا یک گیت‌وی اشاره کنند.",
+  "Choose which Claude Code installation Any Agent GUI runs. Profiles live in your config file and can point at another executable, a wrapper, or a gateway.": "انتخاب کنید Any Agent GUI کدام نصب Claude Code را اجرا کند. پروفایل‌ها در فایل پیکربندی شما هستند و می‌توانند به فایل اجرایی دیگر، یک wrapper یا یک گیت‌وی اشاره کنند.",
   Profiles: "پروفایل‌ها",
   Active: "فعال",
   Test: "تست",

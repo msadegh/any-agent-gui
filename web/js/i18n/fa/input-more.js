@@ -31,5 +31,5 @@ export const fa = {
   "Another session of this account reached the usage limit. Queued messages wait until {time}.": "یک سشن دیگرِ همین حساب به سقف مصرف خورده است. پیام‌های صف تا ساعت {time} صبر می‌کنند.",
   "Paused because you stopped Claude. Sending a new message resumes it too.": "چون Claude را متوقف کردید، صف متوقف شد. فرستادن یک پیام تازه هم آن را ادامه می‌دهد.",
   Resume: "ادامه",
-  "Wheelhouse stopped while this message was being sent, so it may or may not have reached Claude. Check the conversation, then try again or remove it.": "Wheelhouse وسط فرستادن این پیام بسته شد و معلوم نیست به Claude رسیده باشد. گفتگو را ببینید، بعد دوباره امتحان کنید یا پاکش کنید.",
+  "Any Agent GUI stopped while this message was being sent, so it may or may not have reached Claude. Check the conversation, then try again or remove it.": "Any Agent GUI وسط فرستادن این پیام بسته شد و معلوم نیست به Claude رسیده باشد. گفتگو را ببینید، بعد دوباره امتحان کنید یا پاکش کنید.",
 };

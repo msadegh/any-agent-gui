@@ -16,7 +16,7 @@ let configFile;
 /** Never the user's own config, data or Claude Code folders: everything lives in a temp folder. */
 function serverEnv() {
   const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(home, "claude") };
-  for (const key of ["WHEELHOUSE_CONFIG", "WHEELHOUSE_DATA_DIR", "WHEELHOUSE_PORT", "WHEELHOUSE_CWD", "WHEELHOUSE_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
+  for (const key of ["ANY_AGENT_GUI_CONFIG", "ANY_AGENT_GUI_DATA_DIR", "ANY_AGENT_GUI_PORT", "ANY_AGENT_GUI_CWD", "ANY_AGENT_GUI_WORKSPACE_ROOT", "CLAUDE_BIN"]) delete env[key];
   return env;
 }
 
@@ -31,8 +31,8 @@ const freePort = () => new Promise((resolve) => {
 before(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  home = mkdtempSync(join(tmpdir(), "wheelhouse-srv-"));
-  configFile = join(home, "wheelhouse.config.json");
+  home = mkdtempSync(join(tmpdir(), "any-agent-gui-srv-"));
+  configFile = join(home, "any-agent-gui.config.json");
   writeFileSync(configFile, JSON.stringify({ autoTitle: false, profiles: { default: { label: "Test", configDir: join(home, "claude") } } }));
   child = spawn(process.execPath, [join(root, "server", "index.mjs"), "--port", String(port), "--config", configFile, "--data-dir", join(home, "data"), "--cwd", home], {
     env: serverEnv(),
@@ -58,7 +58,7 @@ test("serves the app shell with a strict CSP", async () => {
   const response = await fetch(`${base}/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-security-policy"), /default-src 'self'/);
-  assert.match(await response.text(), /<title>Wheelhouse<\/title>/);
+  assert.match(await response.text(), /<title>Any Agent GUI<\/title>/);
 });
 
 test("static files cannot escape the web root", async () => {

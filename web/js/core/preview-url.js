@@ -1,5 +1,5 @@
 // Pure helpers for the Preview pane (no DOM, no Node APIs): the URL allow-list shared by the browser and the
-// server tests. Only loopback http origins may be framed, and never Wheelhouse's own port.
+// server tests. Only loopback http origins may be framed, and never Any Agent GUI's own port.
 
 export const PREVIEW_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 // Hosts whose framed pages may keep their own origin (cookies, storage): a DIFFERENT port is a different origin.

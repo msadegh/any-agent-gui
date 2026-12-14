@@ -172,7 +172,7 @@ export const fa = {
   "Temporarily turn every hook off.": "موقتاً همهٔ هوک‌ها را خاموش می‌کند.",
   "The merged result of user, project, local and any managed policy settings, with the source of each top-level key.": "نتیجهٔ ترکیب تنظیمات کاربر، پروژه، محلی و سیاست‌های مدیریتی، با منبع هر کلید سطح بالا.",
   "The settings file contains invalid JSON. Fix it in Advanced first.": "فایل تنظیمات JSON نامعتبر دارد. اول در بخش پیشرفته درستش کنید.",
-  "These come from how the Wheelhouse server was started (and the active connection profile). Secrets are never sent to the browser.": "این‌ها از نحوهٔ راه‌اندازی سرور Wheelhouse و پروفایل اتصال فعال می‌آیند. رازها هرگز به مرورگر فرستاده نمی‌شوند.",
+  "These come from how the Any Agent GUI server was started (and the active connection profile). Secrets are never sent to the browser.": "این‌ها از نحوهٔ راه‌اندازی سرور Any Agent GUI و پروفایل اتصال فعال می‌آیند. رازها هرگز به مرورگر فرستاده نمی‌شوند.",
   "These options are read when the Claude process starts. Applying them restarts the open session's process; the conversation continues.": "این گزینه‌ها هنگام شروع پروسهٔ Claude خوانده می‌شوند. اعمالشان پروسهٔ سشن باز را ری‌استارت می‌کند؛ گفتگو ادامه می‌یابد.",
   "This event does not use a matcher.": "این رویداد تطبیق‌دهنده ندارد.",
   "This file is not valid JSON, so the form is read-only. Use Advanced → raw editor to repair it.": "این فایل JSON معتبر نیست، پس فرم فقط‌خواندنی است. برای تعمیرش از پیشرفته ← ویرایشگر خام استفاده کنید.",

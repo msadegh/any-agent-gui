@@ -1,5 +1,5 @@
 // Inspector tab "Preview": view a local dev server (http://localhost:PORT) or a project HTML / PDF file next to the chat.
-// Safety: only loopback http origins on another port than Wheelhouse are framed (see core/preview-url.js); project files
+// Safety: only loopback http origins on another port than Any Agent GUI are framed (see core/preview-url.js); project files
 // come from /api/preview/file (confined to the project folder, HTML sandboxed by header and by the iframe attribute).
 import { h, ibtn, toast, errorMessage, confirmDialog } from "../core/dom.js";
 import { icon } from "../core/icons.js";
@@ -41,7 +41,7 @@ const reasonText = {
   credentials: () => t("Addresses with a user name or password are not allowed."),
   host: () => t("Only localhost, 127.0.0.1 and [::1] can be previewed. Use \"Open in browser\" for other sites."),
   port: () => t("That port number is not valid."),
-  "own-port": () => t("That is Wheelhouse itself. Enter the port of your app."),
+  "own-port": () => t("That is Any Agent GUI itself. Enter the port of your app."),
   invalid: () => t("That is not a valid address."),
 };
 const explain = (reason) => (reasonText[reason] || reasonText.invalid)();
@@ -309,7 +309,7 @@ function render(container) {
   };
   input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); submit(); } });
   const scriptsBox = h("input", { type: "checkbox", onchange: (event) => { P.scripts = event.target.checked; if (current()?.kind === "file") draw(); } });
-  const scripts = h("label.pv-check.hidden", { title: t("Let the page run its own scripts (it still cannot reach Wheelhouse)") }, scriptsBox, h("span", t("Allow scripts")));
+  const scripts = h("label.pv-check.hidden", { title: t("Let the page run its own scripts (it still cannot reach Any Agent GUI)") }, scriptsBox, h("span", t("Allow scripts")));
   const device = h("div.pv-device");
   const wrap = h("div.pv-wrap");
   const frameHost = h("div.pv-stage", wrap);

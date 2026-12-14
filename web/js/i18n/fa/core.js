@@ -131,7 +131,7 @@ export const fa = {
   "Group sessions by project": "گروه‌بندی سشن‌ها بر اساس پروژه",
   Notifications: "اعلان‌ها",
   "Desktop notifications": "اعلان دسکتاپ",
-  "Notify when Claude finishes, needs your approval or has a question. They also appear when this window is closed, as long as Wheelhouse runs in the tray.": "وقتی Claude کارش را تمام می‌کند، تأیید می‌خواهد یا سوالی دارد اعلان بده. تا وقتی Wheelhouse در تری اجراست، با بسته بودن این پنجره هم اعلان می‌آید.",
+  "Notify when Claude finishes, needs your approval or has a question. They also appear when this window is closed, as long as Any Agent GUI runs in the tray.": "وقتی Claude کارش را تمام می‌کند، تأیید می‌خواهد یا سوالی دارد اعلان بده. تا وقتی Any Agent GUI در تری اجراست، با بسته بودن این پنجره هم اعلان می‌آید.",
   "Test notification": "اعلان آزمایشی",
   "Sends a notification now, to check that it shows up.": "همین حالا یک اعلان می‌فرستد تا ببینید نمایش داده می‌شود.",
   "Notify when Claude needs approval or finishes while this tab is in the background.": "وقتی این تب در پس‌زمینه است، هنگام نیاز به تأیید یا پایان کار اعلان بده.",

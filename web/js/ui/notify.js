@@ -22,7 +22,7 @@ export function initNotifications() {
     if (document.hidden && !document.title.startsWith("● ")) document.title = `● ${document.title}`;
     if (app.config?.nativeNotifications) return; // the tray already shows it
     if (!app.prefs.notifications || !("Notification" in window) || Notification.permission !== "granted") return;
-    const note = new Notification(item.title, { body: item.body, tag: item.sessionId || "wheelhouse", icon: "/icons/icon-192.png" });
+    const note = new Notification(item.title, { body: item.body, tag: item.sessionId || "any-agent-gui", icon: "/icons/icon-192.png" });
     note.onclick = () => { window.focus(); if (item.sessionId) openSession(item.sessionId); note.close(); };
   });
 

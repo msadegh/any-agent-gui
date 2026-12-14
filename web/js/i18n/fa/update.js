@@ -7,8 +7,8 @@ export const fa = {
   "Updating the Claude Code your terminal runs…": "در حال به‌روزرسانی Claude Code ترمینال…",
   "In use": "در حال استفاده",
   Updates: "به‌روزرسانی",
-  "Claude Code only knows the models that existed when it was built, so a new model appears here after Claude Code is updated. Wheelhouse can do that for you while nothing is running.":
-    "Claude Code فقط مدل‌هایی را می‌شناسد که هنگام ساخت نسخه‌اش وجود داشتند؛ پس مدل جدید بعد از به‌روزرسانی Claude Code اینجا ظاهر می‌شود. Wheelhouse می‌تواند این کار را وقتی چیزی در حال اجرا نیست خودش انجام دهد.",
+  "Claude Code only knows the models that existed when it was built, so a new model appears here after Claude Code is updated. Any Agent GUI can do that for you while nothing is running.":
+    "Claude Code فقط مدل‌هایی را می‌شناسد که هنگام ساخت نسخه‌اش وجود داشتند؛ پس مدل جدید بعد از به‌روزرسانی Claude Code اینجا ظاهر می‌شود. Any Agent GUI می‌تواند این کار را وقتی چیزی در حال اجرا نیست خودش انجام دهد.",
   Newest: "جدیدترین",
   "Last checked": "آخرین بررسی",
   "A newer version is available.": "نسخهٔ جدیدتری موجود است.",
@@ -44,7 +44,7 @@ export const fa = {
   "Getting ready…": "در حال آماده‌سازی…",
   "Updated to {version}. Sessions will continue with the new version.": "به نسخهٔ {version} به‌روز شد. سشن‌ها با نسخهٔ جدید ادامه می‌دهند.",
   "Claude Code windows open in a terminal were not closed.": "پنجره‌های Claude Code که در ترمینال باز بودند بسته نشدند.",
-  "Wheelhouse now uses {version}, but the Claude Code your terminal runs could not be updated.": "Wheelhouse اکنون از نسخهٔ {version} استفاده می‌کند، اما Claude Code ترمینال به‌روز نشد.",
+  "Any Agent GUI now uses {version}, but the Claude Code your terminal runs could not be updated.": "Any Agent GUI اکنون از نسخهٔ {version} استفاده می‌کند، اما Claude Code ترمینال به‌روز نشد.",
   "The update did not work.": "به‌روزرسانی انجام نشد.",
   "Claude Code is in use, so its files could not be replaced. Close Claude Code windows in your terminal and try again.": "Claude Code در حال استفاده است و فایل‌هایش جایگزین نشد. پنجره‌های Claude Code را در ترمینال ببند و دوباره امتحان کن.",
   "The new version did not start once it was installed, so the old one was put back.": "نسخهٔ جدید پس از نصب اجرا نشد، بنابراین نسخهٔ قبلی سر جایش برگردانده شد.",

@@ -9,7 +9,7 @@ export const fa = {
   'Only localhost, 127.0.0.1 and [::1] can be previewed. Use "Open in browser" for other sites.':
     "فقط localhost و 127.0.0.1 و [::1] قابل پیش‌نمایش‌اند. برای سایت‌های دیگر از «باز کردن در مرورگر» استفاده کن.",
   "That port number is not valid.": "این شمارهٔ پورت معتبر نیست.",
-  "That is Wheelhouse itself. Enter the port of your app.": "این خودِ Wheelhouse است. پورت برنامهٔ خودت را وارد کن.",
+  "That is Any Agent GUI itself. Enter the port of your app.": "این خودِ Any Agent GUI است. پورت برنامهٔ خودت را وارد کن.",
   "That is not a valid address.": "این نشانی معتبر نیست.",
   "Enter a local address, start a dev server below, or open a project HTML or PDF file.":
     "یک نشانی محلی وارد کن، پایین یک سرور توسعه راه بینداز، یا یک فایل HTML یا PDF پروژه را باز کن.",
@@ -32,7 +32,7 @@ export const fa = {
   "http://localhost:3000 or a project .html / .pdf file": "http://localhost:3000 یا یک فایل .html / .pdf پروژه",
   "Preview address": "نشانی پیش‌نمایش",
   Forward: "جلو",
-  "Let the page run its own scripts (it still cannot reach Wheelhouse)": "اجازه بده صفحه اسکریپت‌های خودش را اجرا کند (باز هم به Wheelhouse دسترسی ندارد)",
+  "Let the page run its own scripts (it still cannot reach Any Agent GUI)": "اجازه بده صفحه اسکریپت‌های خودش را اجرا کند (باز هم به Any Agent GUI دسترسی ندارد)",
   "Allow scripts": "اجازهٔ اسکریپت",
   "Sites that send X-Frame-Options or frame-ancestors cannot be shown here; if the page stays blank, open it in your browser.":
     "سایت‌هایی که X-Frame-Options یا frame-ancestors می‌فرستند اینجا نمایش داده نمی‌شوند؛ اگر صفحه خالی ماند، آن را در مرورگرت باز کن.",

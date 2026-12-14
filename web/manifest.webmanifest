@@ -1,6 +1,6 @@
 {
-  "name": "Wheelhouse",
-  "short_name": "Wheelhouse",
+  "name": "Any Agent GUI",
+  "short_name": "Any Agent GUI",
   "description": "Graphical front end for Claude Code",
   "start_url": "/",
   "display": "standalone",
