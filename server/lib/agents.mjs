@@ -43,20 +43,43 @@ function detectAgentsOnPath(baseline) {
   return found;
 }
 
-function coerceAgentSpec(id, raw) {
-  if (id === "claude") throw new Error('Agent id "claude" is reserved; configure Claude Code under "profiles"');
-  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid agent id: ${id}`);
-  return {
-    id,
-    driver: String(raw?.driver || "").trim(),
-    label: String(raw?.label || id),
-    description: String(raw?.description || ""),
-    command: String(raw?.command || ""),
-    args: Array.isArray(raw?.args) ? [...raw.args] : [],
-    env: raw?.env && typeof raw.env === "object" ? { ...raw.env } : {},
-    unset: Array.isArray(raw?.unset) ? [...raw.unset] : [],
-    options: raw?.options && typeof raw.options === "object" ? { ...raw.options } : {},
-  };
+const AGENT_ID_RE = /^[A-Za-z0-9_-]+$/;
+
+function coerceAgentSpecs(rawAgents, warn) {
+  if (!rawAgents || typeof rawAgents !== "object" || Array.isArray(rawAgents)) {
+    warn('[any-agent-gui] ignoring "agents" in config: expected an object');
+    return [];
+  }
+  const specs = [];
+  for (const [id, raw] of Object.entries(rawAgents)) {
+    if (id === "claude") {
+      warn('[any-agent-gui] ignoring agent "claude" in config: id "claude" is reserved; configure Claude Code under "profiles"');
+      continue;
+    }
+    if (!AGENT_ID_RE.test(id)) {
+      warn(`[any-agent-gui] ignoring agent "${id}" in config: invalid agent id`);
+      continue;
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      const problem = "Invalid agent configuration: expected an object";
+      warn(`[any-agent-gui] agent "${id}" in config: ${problem}`);
+      specs.push({ id, driver: "", label: id, description: "", command: "", args: [], env: {}, unset: [], options: {}, problem });
+      continue;
+    }
+    specs.push({
+      id,
+      driver: String(raw.driver || "").trim(),
+      label: String(raw.label || id),
+      description: String(raw.description || ""),
+      command: String(raw.command || ""),
+      args: Array.isArray(raw.args) ? [...raw.args] : [],
+      env: raw.env && typeof raw.env === "object" && !Array.isArray(raw.env) ? { ...raw.env } : {},
+      unset: Array.isArray(raw.unset) ? [...raw.unset] : [],
+      options: raw.options && typeof raw.options === "object" && !Array.isArray(raw.options) ? { ...raw.options } : {},
+      ...(raw.problem ? { problem: String(raw.problem) } : {}),
+    });
+  }
+  return specs;
 }
 
 export class AgentRegistry {
@@ -110,24 +133,28 @@ export class AgentRegistry {
     });
 
     // 2. Configured agents, or PATH auto-detection when `agents` is absent from the config.
-    const specs = this.config?.agents !== null && this.config?.agents !== undefined
-      ? Object.entries(this.config.agents).map(([id, raw]) => coerceAgentSpec(id, raw))
+    const warn = deps.warn || console.warn;
+    const hasConfiguredAgents = this.config?.agents !== null && this.config?.agents !== undefined;
+    const specs = hasConfiguredAgents
+      ? coerceAgentSpecs(this.config.agents, warn)
       : detectAgentsOnPath(this.config?.baseline || {});
 
     for (const spec of specs) {
-      const factory = spec.driver ? this.drivers[spec.driver] : null;
+      const factory = !spec.problem && spec.driver ? this.drivers[spec.driver] : null;
       const env = agentEnv(this.config || {}, spec);
       let executable = { path: null, source: "config" };
-      let problem;
-      if (!spec.driver) {
-        problem = "No driver configured";
-      } else if (!factory) {
-        problem = `Unknown driver: ${spec.driver}`;
-      } else if (spec.command) {
-        executable = resolveCommand(spec.command, env, { shims: true });
-        if (executable.problem) problem = executable.problem;
-      } else if (!factory.inProcess) {
-        problem = "No command configured";
+      let problem = spec.problem;
+      if (!problem) {
+        if (!spec.driver) {
+          problem = "No driver configured";
+        } else if (!factory) {
+          problem = `Unknown driver: ${spec.driver}`;
+        } else if (spec.command) {
+          executable = resolveCommand(spec.command, env, { shims: true });
+          if (executable.problem) problem = executable.problem;
+        } else if (!factory.inProcess) {
+          problem = "No command configured";
+        }
       }
 
       const entry = {
