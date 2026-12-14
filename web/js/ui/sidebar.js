@@ -8,7 +8,8 @@ import { shownState } from "../core/outbox.js";
 import { isScratchCwd, newSession, openSession, promptRename, pinSession, archiveSession, deleteSession, forkFrom, promptTag, tagSession } from "../session.js";
 import { openSettings } from "./settings.js";
 import { openSplit } from "../features/split.js";
-import { agentBadge, can, defaultAgentId, isClaude, multiAgent } from "../core/agents.js";
+import { agentBadge, agentById, agentLabel, agentList, can, defaultAgentId, isClaude, multiAgent } from "../core/agents.js";
+import { matchesAgentFilter, resolveAgentFilter, showAgentFilter, sidebarAgents } from "../core/agent-filter.js";
 import { openAgentMenu } from "./agent-menu.js";
 
 
@@ -22,6 +23,7 @@ const SORTS = [["activity", "Last activity"], ["created", "Created"], ["name", "
 let sortBy = stored("wheelhouse-sidebar-sort", "activity");
 if (!SORTS.some(([key]) => key === sortBy)) sortBy = "activity";
 let tagFilter = stored("wheelhouse-sidebar-tag", ""); // "" = every tag
+let agentFilter = stored("wheelhouse-sidebar-agent", ""); // "" = every agent
 
 function sortSessions(sessions) {
   const by = {
@@ -36,6 +38,7 @@ export function mountSidebar(root) {
   const search = h("input.input", { type: "search", placeholder: t("Search sessions"), "aria-label": t("Search sessions"), dir: "auto" });
   search.addEventListener("input", debounce(() => { query = search.value.trim().toLowerCase(); renderList(); }, 80));
   const list = h("div.sb-list");
+  const agents = h("div.sb-agents.hidden", { role: "group", "aria-label": t("Filter by agent") });
   const filters = h("div.sb-filters");
 
   const head = h(
@@ -60,7 +63,30 @@ export function mountSidebar(root) {
     h("div.sb-search", icon("search", 14), search),
   );
   const foot = h("div.sb-foot");
-  root.replaceChildren(head, actions, filters, list, foot);
+  root.replaceChildren(head, actions, agents, filters, list, foot);
+
+  let sessionsLoaded = false;
+  let rowAgents = [];
+  let activeAgent = "";
+
+  function renderAgents() {
+    rowAgents = sidebarAgents(agentList(), app.sessions);
+    activeAgent = resolveAgentFilter(agentFilter, rowAgents);
+    if (sessionsLoaded && agentFilter && !activeAgent) { agentFilter = ""; keep("wheelhouse-sidebar-agent", ""); }
+    const show = showAgentFilter(rowAgents);
+    agents.classList.toggle("hidden", !show);
+    agents.replaceChildren(...(show ? [
+      h(`button.chip${!activeAgent ? ".active" : ""}`, { type: "button", "aria-pressed": String(!activeAgent), onclick: () => setAgentFilter("") }, t("All")),
+      ...rowAgents.map((id) => { const on = activeAgent === id, name = agentLabel(id); return h(`button.chip.sb-agent${on ? ".active" : ""}`, { type: "button", title: name, "aria-label": name, "aria-pressed": String(on), onclick: () => setAgentFilter(id) }, agentBadge(id, { label: on })); }),
+    ] : []));
+  }
+
+  function setAgentFilter(id) {
+    agentFilter = id;
+    keep("wheelhouse-sidebar-agent", id);
+    renderAgents();
+    renderList();
+  }
 
   function renderFilters() {
     const defs = [["all", t("All")], ["pinned", t("Pinned")], ["running", t("Active")], ["archived", t("Archived")]];
@@ -83,6 +109,7 @@ export function mountSidebar(root) {
   }
 
   function matches(session) {
+    if (!matchesAgentFilter(session, activeAgent)) return false;
     if (filter === "archived") return session.archived;
     if (session.archived) return false;
     if (filter === "pinned" && !session.pinned) return false;
@@ -98,7 +125,15 @@ export function mountSidebar(root) {
   function renderList() {
     const sessions = sortSessions(app.sessions.filter(matches));
     if (!sessions.length) {
-      list.replaceChildren(h("div.empty", icon("message-square", 24), h("strong", query ? t("No matches") : t("No sessions yet")), h("p", query ? "" : t("Start a new session to begin."))));
+      const name = activeAgent ? agentLabel(activeAgent) : "";
+      const narrowed = Boolean(query || tagFilter || filter !== "all");
+      list.replaceChildren(
+        query || (activeAgent && narrowed)
+          ? h("div.empty", icon("message-square", 24), h("strong", t("No matches")))
+          : activeAgent
+            ? h("div.empty", icon("message-square", 24), h("strong", { dir: "auto" }, t("No {agent} sessions yet", { agent: name })), agentById(activeAgent)?.available ? h("button.btn.small", { type: "button", onclick: () => newSession({ meta: { agentId: activeAgent } }) }, icon("plus", 14), h("span", { dir: "auto" }, t("New {agent} session", { agent: name }))) : null)
+            : h("div.empty", icon("message-square", 24), h("strong", t("No sessions yet")), h("p", t("Start a new session to begin."))),
+      );
       return;
     }
     const nodes = [];
@@ -135,7 +170,7 @@ export function mountSidebar(root) {
       `div.sb-item${session.id === app.currentId ? ".active" : ""}${session.id === app.splitId ? ".in-split" : ""}`,
       { role: "button", tabindex: "0", onclick: (event) => { if (event.altKey) openSplit(session.id, { cwd: session.cwd }); else { openSession(session.id, { cwd: session.cwd }); closeOnNarrow(); } }, onkeydown: (event) => (event.key === "Enter" || event.key === " ") && (event.preventDefault(), event.altKey ? openSplit(session.id, { cwd: session.cwd }) : (openSession(session.id, { cwd: session.cwd }), closeOnNarrow())), oncontextmenu: (event) => { event.preventDefault(); sessionMenu(event.currentTarget, session); } },
       h(`span.sb-dot.${pending ? "requires_action" : state}`),
-      multiAgent() ? agentBadge(session.agentId) : null,
+      showAgentFilter(rowAgents) ? agentBadge(session.agentId) : null,
       h("span.sb-title", { dir: "auto", title: session.title }, session.title || t("Untitled session")),
       session.tag ? h("span.sb-tag", { dir: "auto", title: session.tag }, session.tag) : null,
       h("span.sb-sub", formatTime(session.lastModified)),
@@ -176,11 +211,12 @@ export function mountSidebar(root) {
   };
 
   document.getElementById("scrim")?.addEventListener("click", () => toggleSidebar(false));
+  renderAgents();
   renderFilters();
   renderList();
   refreshFoot();
-  bus.on("sessions", () => { renderFilters(); renderList(); });
-  bus.on("agents", () => { renderNew(); renderList(); });
+  bus.on("sessions", () => { sessionsLoaded = true; renderAgents(); renderFilters(); renderList(); });
+  bus.on("agents", () => { renderNew(); renderAgents(); renderList(); });
   bus.on("live", renderList);
   bus.on("split:change", renderList);
   bus.on("current", () => { renderList(); refreshFoot(); });
