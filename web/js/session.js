@@ -64,6 +64,8 @@ export async function ensureCatalog(cwd = app.currentCwd || app.config?.defaultC
   const key = `${agentId}\0${cwd}`;
   if (catalogRequest?.key === key && !force) return catalogRequest.promise;
   const promise = (async () => {
+    // Another agent's catalog must not stay on screen while this one loads: its models would be offered here.
+    if ((app.catalog?.agentId || CLAUDE) !== agentId) app.catalog = null;
     app.catalogLoading = true;
     bus.emit("catalog");
     try {

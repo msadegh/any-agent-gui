@@ -129,7 +129,9 @@ export function mountComposer(host) {
     modeBtn.replaceChildren(icon(mode.icon, 13), h("span", mode.title()));
     effortBtn.classList.toggle("hidden", currentModelInfo(state.model)?.supportsEffort === false || !can("effort"));
     effortBtn.classList.toggle("set", Boolean(state.effort));
-    effortBtn.replaceChildren(icon("gauge", 13), h("span", state.effort ? effortTitle(state.effort) : t("Auto")));
+    // Claude Code decides when no effort is set ("Auto"); another agent uses its model's default level.
+    const effort = state.effort || (isClaude() ? "" : currentModelInfo(state.model)?.defaultEffort || app.catalog?.defaultEffort || "");
+    effortBtn.replaceChildren(icon("gauge", 13), h("span", effort ? effortTitle(effort) : t("Auto")));
     const auto = capsOf()?.approvals === "auto";
     autoNote.classList.toggle("hidden", !auto);
     if (auto) autoNote.replaceChildren(icon("info", 13), h("span", t("{agent} approves every action by itself (its own settings), so no approval cards appear here.", { agent })));
