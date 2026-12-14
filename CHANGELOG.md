@@ -7,11 +7,12 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 
 ### Added
 - **Sessions of other agents**: Codex, Antigravity and other ACP agents, and ZCode run in the same interface as Claude
-  Code. New session starts the default agent and the arrow beside it the others; sessions show an agent badge; the
-  pickers offer the agent's own models, effort levels and permission modes; its approval prompts become approval cards
-  and its tools the familiar tool cards. What an agent does not support is turned off for its sessions, and the
-  composer says so when an agent approves every action itself. Settings → Agents lists the agents, what each supports, a
-  test and the default for new sessions.
+  Code. New session starts the default agent and the arrow beside it the others, and the new-session screen can switch
+  the agent until the first message (keeping what was typed); sessions show an agent badge, and a row under the search
+  box filters the sidebar by agent; the pickers offer the agent's own models, effort levels and permission modes; its
+  approval prompts become approval cards and its tools the familiar tool cards. What an agent does not support is turned
+  off for its sessions, and the composer says so when an agent approves every action itself. Settings → Agents lists the
+  agents, what each supports, a test and the default for new sessions.
 - **ACP driver** (`"driver": "acp"`): any Agent Client Protocol agent, first Antigravity (`agy acp`): streamed replies and
   thinking, tool cards mapped from Antigravity's tools and from ACP tool kinds, approvals (with "always allow" kept for
   the session when the agent has no such option), questions as forms, history through `session/load`, and the agent's
