@@ -262,8 +262,21 @@ test("profile names that are Object.prototype keys are unknown profiles", async 
 
 test("a session stream ends with \"gone\" when a profile switch drops the session", async () => {
   const created = await (await api("/api/sessions", { method: "POST", body: JSON.stringify({ cwd: home }) })).json();
+  assert.equal(created.agentId, "claude");
+  assert.equal(created.capabilities.claudeOnly, true);
   const stream = sseHead(`/api/sessions/${created.id}/stream?after=abc`, /event: gone/);
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.equal((await api("/api/profile/switch", { method: "POST", body: JSON.stringify({ name: "default" }) })).status, 200);
   assert.match(await stream, /event: gone/);
+});
+
+test("GET /api/agents lists the built-in claude agent and routes accept <agentId>~<nativeId> session ids", async () => {
+  const data = await (await api("/api/agents")).json();
+  assert.equal(data.defaultAgent, "claude");
+  const claude = data.agents.find((a) => a.id === "claude");
+  assert.ok(claude);
+  assert.equal(claude.available, true);
+  assert.equal(claude.capabilities.claudeOnly, true);
+  assert.equal((await api("/api/focus", { method: "POST", body: JSON.stringify({ sessionId: "codex~thr_1" }) })).status, 200);
+  assert.equal((await api("/api/drafts/codex~thr_1", { method: "PUT", body: JSON.stringify({ text: "hi", at: 1 }) })).status, 200);
 });
