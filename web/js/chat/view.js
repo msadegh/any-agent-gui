@@ -9,6 +9,7 @@ import "./lightbox.js";
 import { isBusy } from "./reducer.js";
 import { isAuthProblem, openLoginDialog } from "../ui/login-dialog.js";
 import { describeApiFailure, failureAdvice, seconds } from "./api-errors.js";
+import { can } from "../core/agents.js";
 
 const MARKDOWN_EVERY = 100;
 
@@ -244,12 +245,13 @@ export class ChatView {
   }
 
   userMenu(anchor, item) {
+    const id = this.conv?.id; // fork and rewind only where the session's agent has them
     menu(anchor, [
       { label: t("Copy text"), icon: "copy", onClick: () => copyText(item.text || "") },
-      { label: t("Fork from here"), icon: "split", onClick: () => this.onAction("fork", item) },
-      { label: t("Rewind files to here"), icon: "undo", onClick: () => this.onAction("rewind", item) },
+      can("fork", id) ? { label: t("Fork from here"), icon: "split", onClick: () => this.onAction("fork", item) } : null,
+      can("rewind", id) ? { label: t("Rewind files to here"), icon: "undo", onClick: () => this.onAction("rewind", item) } : null,
       { label: t("Resend"), icon: "refresh", onClick: () => this.onAction("resend", item) },
-    ]);
+    ].filter(Boolean));
   }
 
   /** The user message that started the turn this reply belongs to. */
@@ -262,11 +264,12 @@ export class ChatView {
   replyMenu(anchor, item, text) {
     const prompt = this.promptOf(item);
     const uuid = [...(item.uuids || [])].at(-1);
+    const id = this.conv?.id;
     menu(anchor, [
       { label: t("Copy text"), icon: "copy", onClick: () => copyText(text) },
-      uuid ? { label: t("Fork from here"), icon: "split", onClick: () => this.onAction("fork", { uuid }) } : null,
+      uuid && can("fork", id) ? { label: t("Fork from here"), icon: "split", onClick: () => this.onAction("fork", { uuid }) } : null,
       prompt?.text ? { label: t("Ask again"), icon: "refresh", onClick: () => this.onAction("resend", prompt) } : null,
-      prompt?.uuid ? { label: t("Rewind files to before this reply"), icon: "undo", onClick: () => this.onAction("rewind", prompt) } : null,
+      prompt?.uuid && can("rewind", id) ? { label: t("Rewind files to before this reply"), icon: "undo", onClick: () => this.onAction("rewind", prompt) } : null,
     ].filter(Boolean));
   }
 
@@ -362,7 +365,7 @@ export class ChatView {
             "div.msg-actions.assistant",
             h("button.mini", { type: "button", title: t("Reply to this message"), onclick: () => bus.emit("composer:quote", text) }, icon("reply", 13, "mirror-rtl"), h("span", t("Reply"))),
             h("button.mini", { type: "button", title: t("Copy"), onclick: () => copyText(text) }, icon("copy", 13), h("span", t("Copy"))),
-            uuid ? h("button.mini", { type: "button", title: t("Fork from here"), onclick: () => this.onAction("fork", { uuid }) }, icon("split", 13), h("span", t("Fork"))) : null,
+            uuid && can("fork", this.conv?.id) ? h("button.mini", { type: "button", title: t("Fork from here"), onclick: () => this.onAction("fork", { uuid }) }, icon("split", 13), h("span", t("Fork"))) : null,
             h("button.mini", { type: "button", title: t("More"), onclick: (event) => this.replyMenu(event.currentTarget, item, text) }, icon("more-horizontal", 13)),
             item.model ? h("span.meta", item.model) : null,
             item.usage?.output_tokens ? h("span.meta", `${formatTokens(item.usage.output_tokens)} ${t("tokens out")}`) : null,

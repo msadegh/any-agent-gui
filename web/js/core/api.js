@@ -36,7 +36,9 @@ export const api = {
   del: (path, params) => request("DELETE", path + qs(params), {}),
   // domain helpers
   config: () => api.get("/api/config"),
-  catalog: (cwd, force) => api.get("/api/catalog", { cwd, force: force ? 1 : "" }),
+  agents: () => api.get("/api/agents"),
+  testAgent: (id) => api.post(`/api/agents/${encodeURIComponent(id)}/test`),
+  catalog: (cwd, force, agent) => api.get("/api/catalog", { cwd, force: force ? 1 : "", agent: agent && agent !== "claude" ? agent : "" }),
   sessions: (cwd) => api.get("/api/sessions", { cwd }),
   session: (id, cwd) => api.get(`/api/sessions/${id}`, { cwd }),
   createSession: (cwd, meta, start = false) => api.post("/api/sessions", { cwd, meta, start }),

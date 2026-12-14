@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { api } from "../core/api.js";
 import { describeApiFailure, seconds } from "../chat/api-errors.js";
 
@@ -99,6 +100,7 @@ function describe(entry) {
 
 registerInspectorTab({
   id: "activity",
+  when: () => isClaude(), // Claude Code's hooks and API events
   title: "Activity",
   icon: "history",
   order: 23,

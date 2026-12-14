@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab } from "../core/registry.js";
+import { can } from "../core/agents.js";
 import { userItems } from "../chat/reducer.js";
 import { liveControl } from "./insight-shared.js";
 import { exportMarkdown, exportJson, copyMarkdown } from "./insight-export.js";
@@ -34,6 +35,7 @@ function previewView(result) {
 
 registerInspectorTab({
   id: "checkpoints",
+  when: () => can("rewind"),
   title: "Checkpoints",
   icon: "undo",
   order: 24,

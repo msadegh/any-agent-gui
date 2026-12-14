@@ -6,6 +6,7 @@ import { t } from "../core/i18n.js";
 import { findToolRenderer } from "../core/registry.js";
 import { renderMarkdown } from "./markdown.js";
 import { codeBlock } from "./tools.js";
+import { CLAUDE, agentLabel, can } from "../core/agents.js";
 
 const SCOPE_LABEL = {
   session: () => t("for this session"),
@@ -45,7 +46,7 @@ function setSending(card, sending) {
   if (!sending) card.validate?.(); // a card can keep some controls disabled (an unanswered question)
 }
 
-export function renderRequest(request, { respond, toolCard }) {
+export function renderRequest(request, { respond, toolCard, conv }) {
   let card = null;
   // One answer per request: a second click while the first is on its way would only get "no longer pending".
   const send = async (id, answer) => {
@@ -64,14 +65,19 @@ export function renderRequest(request, { respond, toolCard }) {
   if (request.kind === "permission") {
     if (request.toolName === "AskUserQuestion") card = questionCard(request, send);
     else if (request.toolName === "ExitPlanMode") card = planCard(request, send);
-    else card = permissionCard(request, send, toolCard);
+    else card = permissionCard(request, send, toolCard, conv);
   } else if (request.kind === "elicitation") card = elicitationCard(request, send);
   else card = dialogCard(request, send);
   return card;
 }
 
 // ---- permission ------------------------------------------------------------------
-function permissionCard(request, respond, toolCard) {
+function permissionCard(request, respond, toolCard, conv) {
+  // Who asks: Claude Code, or the agent of this session. Some agents cannot take a reason with a denial.
+  const agentId = conv?.agentId || CLAUDE;
+  const agent = agentLabel(agentId);
+  const claude = agentId === CLAUDE;
+  const withReason = can("denyWithReason", conv?.id);
   const tool = { id: request.toolUseID || request.id, name: request.toolName, input: request.input, status: "pending", v: 1, children: [], awaiting: request.id };
   const renderer = findToolRenderer(request.toolName);
   let preview = null;
@@ -80,7 +86,7 @@ function permissionCard(request, respond, toolCard) {
   } catch { /* fall back to JSON */ }
   if (!preview?.childNodes.length) preview = h("div.req-preview", codeBlock(JSON.stringify(request.input ?? {}, null, 2), "json"));
 
-  const deny = h("textarea.input.deny-reason.hidden", { rows: 2, dir: "auto", placeholder: t("Optional: tell Claude what to do instead") });
+  const deny = h("textarea.input.deny-reason.hidden", { rows: 2, dir: "auto", placeholder: claude ? t("Optional: tell Claude what to do instead") : t("Optional: tell {agent} what to do instead", { agent }) });
   const allowBtn = h("button.btn.primary", { type: "button", onclick: () => respond(request.id, { behavior: "allow", updatedInput: request.input, toolUseID: request.toolUseID }) }, icon("check", 14), t("Allow"));
   const buttons = [allowBtn];
   if (request.suggestions?.length) {
@@ -94,7 +100,7 @@ function permissionCard(request, respond, toolCard) {
     buttons.push(more);
   }
   const denyBtn = h("button.btn.danger-outline", { type: "button", onclick: () => {
-    if (deny.classList.contains("hidden")) {
+    if (withReason && deny.classList.contains("hidden")) {
       deny.classList.remove("hidden");
       deny.focus();
       denyBtn.lastChild.textContent = t("Confirm deny");
@@ -106,7 +112,7 @@ function permissionCard(request, respond, toolCard) {
 
   return h(
     "section.request.permission",
-    h("header.req-head", icon("shield", 16), h("div.req-title", h("strong", request.title || request.displayName || t("Claude wants to use {tool}", { tool: request.toolName })), request.description ? h("span.muted", { dir: "auto" }, request.description) : null)),
+    h("header.req-head", icon("shield", 16), h("div.req-title", h("strong", request.title || request.displayName || (claude ? t("Claude wants to use {tool}", { tool: request.toolName }) : t("{agent} wants to use {tool}", { agent, tool: request.toolName }))), request.description ? h("span.muted", { dir: "auto" }, request.description) : null)),
     request.decisionReason ? h("div.req-reason", { dir: "auto" }, request.decisionReason) : null,
     request.blockedPath ? h("div.req-reason", icon("lock", 12), request.blockedPath) : null,
     preview,

@@ -4,6 +4,7 @@ import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerInspectorTab } from "../core/registry.js";
+import { isClaude } from "../core/agents.js";
 import { api } from "../core/api.js";
 import { isBusy } from "../chat/reducer.js";
 import { liveControl, isAlive, bar, pct, num } from "./insight-shared.js";
@@ -216,6 +217,7 @@ function autoCompactControls(ctx, data) {
 
 registerInspectorTab({
   id: "context",
+  when: () => isClaude(), // Claude Code's context breakdown
   title: "Context",
   icon: "gauge",
   order: 20,
