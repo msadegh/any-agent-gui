@@ -16,7 +16,7 @@
 > any-agent-gui بر پایهٔ [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui)، یعنی برنامهٔ Wheelhouse از
 > [msmahdinejad](https://github.com/msmahdinejad)، ساخته شده است. Claude Code همهٔ امکانات Wheelhouse را دارد؛ Codex،
 > Antigravity، ZCode و ایجنت‌های دیگرِ [ACP](https://agentclientprotocol.com) هم در همین رابط اجرا می‌شوند، با هر چه CLI
-> خودشان پشتیبانی می‌کند. ایجنت‌های دیگر تازه اضافه شده‌اند؛ [ایجنت‌ها](#ایجنتها) را ببینید.
+> خودشان پشتیبانی می‌کند. ایجنت‌های دیگر تازه اضافه شده‌اند؛ [ایجنت‌ها](#ایجنت‌ها) را ببینید.
 
 Any Agent GUI یک رابط گرافیکی روی **خود فایل‌های اجرایی ایجنت‌ها** است و چیزی را از نو پیاده‌سازی نمی‌کند: Claude Code با
 [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) و ایجنت‌های دیگر با پروتکل خودشان اجرا می‌شوند؛ پس
