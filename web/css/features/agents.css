@@ -26,6 +26,17 @@
 .sb-item .agent-badge .icon { width: 10px; height: 10px; }
 .tb-agent .agent-dot { inline-size: 15px; block-size: 15px; }
 
+/* ---- sidebar agent filter ---- */
+.sb-agents { display: flex; align-items: center; gap: 4px; padding: 2px 14px 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.sb-agents::-webkit-scrollbar { display: none; }
+.sb-agents .chip { flex: none; display: inline-flex; align-items: center; }
+.sb-agents .sb-agent { padding-block: 2px; padding-inline: 4px; }
+.sb-agents .sb-agent.active { flex: 0 1 auto; min-inline-size: 48px; padding-inline: 4px 9px; overflow: hidden; }
+.sb-agents .sb-agent .agent-badge { flex: 0 1 auto; min-inline-size: 0; }
+.sb-agents .sb-agent.active .agent-name { color: var(--text); }
+.sb-list .empty .btn { max-inline-size: 100%; }
+.sb-list .empty .btn span { overflow: hidden; text-overflow: ellipsis; }
+
 /* ---- New session: the default agent, and the others from the arrow ---- */
 .sb-new-group { display: flex; align-items: stretch; gap: 2px; }
 .sb-new-group .sb-new { flex: 1; min-width: 0; }
