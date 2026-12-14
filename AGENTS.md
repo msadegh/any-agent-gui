@@ -6,7 +6,8 @@ Claude Agent SDK; drivers for Codex (`codex app-server`), ACP agents (`agy acp` 
 (`zcode app-server`) are planned. The roadmap is in [README.md](README.md#where-this-is-going).
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (layout, data flow, extension points) and
-[CONTRIBUTING.md](CONTRIBUTING.md) (ground rules) before changing code.
+[CONTRIBUTING.md](CONTRIBUTING.md) (ground rules) before changing code. Work on agents other than Claude follows
+[docs/DRIVERS.md](docs/DRIVERS.md), the design of the driver layer.
 
 ## Rules
 

@@ -31,8 +31,9 @@ rarely edit shared code.
 
 ## Ground rules
 
-- **Never call a model API from this project.** All model traffic goes through the Claude Code executable (via the
-  Agent SDK). Any Agent GUI must not alter or proxy requests.
+- **Never call a model API from this project.** All model traffic goes through the agent's own executable (Claude Code
+  via the Agent SDK, the others through their protocols; see [docs/DRIVERS.md](docs/DRIVERS.md)). Any Agent GUI must
+  not alter or proxy requests.
 - **Security matters**: the server runs commands and edits files on the user's behalf. New routes must validate paths,
   keep the same-origin check, and never expose secrets to the browser. See [SECURITY.md](SECURITY.md).
 - **Right-to-left is a first-class citizen.** Use logical CSS (`margin-inline-start`, `inset-inline-end`, …), put
