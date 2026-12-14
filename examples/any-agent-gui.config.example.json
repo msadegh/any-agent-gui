@@ -1,9 +1,9 @@
-// Copy to ./wheelhouse.config.json (or ~/.wheelhouse/config.json) and edit.
+// Copy to ./any-agent-gui.config.json (or ~/.any-agent-gui/config.json) and edit.
 // Comments and trailing commas are allowed. Full reference: docs/CONFIGURATION.md
 {
   "$schema": "../docs/config.schema.json",
 
-  "port": 4173,
+  "port": 4273,
   "defaultProfile": "default",
 
   // Defaults for new sessions (a choice made in Settings always wins).

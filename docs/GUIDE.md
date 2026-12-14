@@ -1,6 +1,6 @@
 # Feature guide
 
-What Wheelhouse can do beyond a chat window, and how to turn each thing on. Every screenshot comes from a throwaway
+What Any Agent GUI can do beyond a chat window, and how to turn each thing on. Every screenshot comes from a throwaway
 demo workspace (a made-up project in an empty folder), so nothing in them is a real project or account.
 
 Contents: [Updates](#updating-claude-code) · [All settings](#every-claude-code-setting) · [Memory](#memory-claudemd-rules-auto-memory) ·
@@ -78,8 +78,8 @@ interface, context/git/privacy, auto mode and sandbox, workflows/skills/MCP, ses
 
 ## Scheduled tasks
 
-Recurring prompts that Wheelhouse starts as sessions, like Claude Desktop's scheduled tasks. They run only while
-Wheelhouse is open.
+Recurring prompts that Any Agent GUI starts as sessions, like Claude Desktop's scheduled tasks. They run only while
+Any Agent GUI is open.
 
 ![Scheduled tasks](screenshots/06-scheduled-tasks.jpg)
 
@@ -94,7 +94,7 @@ For work that belongs in one conversation (a weekly report that builds on the sa
 *Where to run → Inside an existing session* in the task editor:
 
 - Pick one of your recent sessions (title and folder are shown) or paste a session id. The task runs in the session's own
-  folder, which Wheelhouse reads from the session. The session must exist and must not be archived: otherwise the task is
+  folder, which Any Agent GUI reads from the session. The session must exist and must not be archived: otherwise the task is
   refused when you save it, and a run that finds the session deleted or archived later is logged as *Failed* with the reason
   (the task shows *Session missing* or *Session archived*). Nothing is ever started in a new session by mistake.
 - At the scheduled time the prompt is added to that session's **send queue**, exactly like a message you typed while
@@ -103,14 +103,14 @@ For work that belongs in one conversation (a weekly report that builds on the sa
   when the session is free. A closed session is opened again (resumed) to receive it. Nothing is interrupted.
 - A prompt like `/weekly-report team` is sent as typed, so slash commands and skills work.
 - Times are read in the computer's time zone (shown on the page; for example Asia/Tehran). A run that was missed because
-  Wheelhouse was closed is made up once after the restart, like any task (the latest missed time, within 7 days).
+  Any Agent GUI was closed is made up once after the restart, like any task (the latest missed time, within 7 days).
 - Two tasks for one session simply wait in the same queue, one after the other. A run is skipped if the same task's previous
   run is still waiting.
 - The run log records the status and the session id as for any run (*Open session* jumps to it). *Waiting* turns into
   *Running* when the prompt is sent and into *Succeeded* or *Failed* when Claude's turn ends. A turn that has not ended after
   60 minutes is logged as *Timed out* (the session is left alone); a prompt that waited 12 hours is withdrawn. *Stop*
   removes a waiting prompt, or interrupts the turn if it is already working.
-- The queue is kept by the server, so a waiting prompt survives a restart of Wheelhouse and its run carries on. The
+- The queue is kept by the server, so a waiting prompt survives a restart of Any Agent GUI and its run carries on. The
   session keeps its own model and permission mode (the task's model, permission mode, turn limit and worktree settings
   do not apply), and nobody refuses permission requests for you: if Claude asks, the request waits in the session.
 - Queues drain under the connection profile that was active when the prompt was added, so keep the profile that owns the
@@ -176,12 +176,12 @@ once (at most 7 days back). The last 50 runs of each task are kept. Each run use
 - **Preview** shows a local web app next to the conversation: type a port, or define dev servers in
   `.claude/launch.json` (`name`, `runtimeExecutable`, `runtimeArgs`, `port`) and press *Start* (the first run of a
   command shows it for confirmation). Project HTML and PDF files can be opened too. Device widths: desktop, tablet,
-  phone. Only `localhost`/`127.0.0.1` can be framed (a CSP `frame-src` allows nothing else), never Wheelhouse's own
+  phone. Only `localhost`/`127.0.0.1` can be framed (a CSP `frame-src` allows nothing else), never Any Agent GUI's own
   port, and HTML files run without scripts unless you tick *Allow scripts*.
 
 ## File links and the file editor
 
-Every file path Claude mentions is a link (in answers, markdown links, tool cards), as in Claude Desktop. Wheelhouse
+Every file path Claude mentions is a link (in answers, markdown links, tool cards), as in Claude Desktop. Any Agent GUI
 first asks the server which paths really exist, so prose like `and/or` or a missing file never becomes a link.
 
 - **Click** opens the file beside the chat: HTML and PDF of the project in **Preview**, artifacts in **Artifacts**,
@@ -205,7 +205,7 @@ deliverable as one self-contained file in `.wheelhouse/artifacts/` of the projec
 for Mermaid) and to edit the same file to revise it. Every new content is kept as a version (up to 50), so you can
 switch between versions, compare, and *Make this the newest* to go back. `.wheelhouse/` is kept out of `git status`.
 
-- HTML runs in a sandbox: no network, no access to Wheelhouse, its storage or its API. For charts Claude can use the
+- HTML runs in a sandbox: no network, no access to Any Agent GUI, its storage or its API. For charts Claude can use the
   bundled Chart.js (`<script src="/vendor/chart.umd.js">`).
 - *Open as artifact* on an `html`, `svg` or `mermaid` code block in a reply turns that block into an artifact.
 - The panel opens by itself when Claude writes an artifact while working (turn off with *Open new artifacts
@@ -237,7 +237,7 @@ goes through a shell.
 
 ## Resume after a restart
 
-If Wheelhouse is restarted (an update, a crash, a reboot) while a session is working, that turn is cut off. Wheelhouse
+If Any Agent GUI is restarted (an update, a crash, a reboot) while a session is working, that turn is cut off. Any Agent GUI
 keeps a small list of sessions that are working, so at the next start it can offer to continue them.
 
 ![The offer after a restart](screenshots/14-resume-dialog.jpg)
@@ -269,7 +269,7 @@ keeps a small list of sessions that are working, so at the next start it can off
 The *Reset for free* resets of a claude.ai account can only be used through Claude Code itself. `/limit-reset` (or
 *Usage → Limit resets…*) opens Claude Code 2.1.322 or newer in a new terminal window, signed in as the chosen profile,
 with `/limit-reset` or `/limit-reset fable|full|5-hour|weekly`. Each button asks first because a reset may be used
-right away. Wheelhouse cannot list an account's resets. Resets belong to one account, and Anthropic has not enabled the
+right away. Any Agent GUI cannot list an account's resets. Resets belong to one account, and Anthropic has not enabled the
 command for every plan (it answers *Unknown command* where it is off).
 
 ## What is not available

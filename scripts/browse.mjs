@@ -1,5 +1,5 @@
 // Headless Edge driver for UI QA (independent of the desktop app's Browser pane).
-//   node scripts/browse.mjs --url http://127.0.0.1:4174 --shot out.png [--width 1280 --height 800]
+//   node scripts/browse.mjs --url http://127.0.0.1:4273 --shot out.png [--width 1280 --height 800]
 //        [--theme light|dark] [--lang fa|en] [--eval "js expr"] [--script steps.mjs] [--wait 1500] [--full]
 // A --script module default-exports async (page, tools) => any ; `tools` = { sleep, shot(path), log }.
 // Console errors / page errors are printed to stderr. Output of --eval / --script is printed as JSON.
@@ -27,7 +27,7 @@ const height = Number(args.height || 800);
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-const userDataDir = mkdtempSync(join(tmpdir(), "wheelhouse-edge-"));
+const userDataDir = mkdtempSync(join(tmpdir(), "any-agent-gui-edge-"));
 const browser = await puppeteer.launch({
   executablePath,
   headless: true,

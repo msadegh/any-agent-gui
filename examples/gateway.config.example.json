@@ -1,5 +1,5 @@
 // An LLM gateway (LiteLLM, a corporate proxy, ...) in front of Claude Code.
-// Secrets stay in your environment: ${VAR} is expanded from the environment Wheelhouse starts with.
+// Secrets stay in your environment: ${VAR} is expanded from the environment Any Agent GUI starts with.
 {
   "$schema": "../docs/config.schema.json",
   "defaultProfile": "gateway",

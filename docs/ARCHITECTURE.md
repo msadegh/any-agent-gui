@@ -1,6 +1,6 @@
 # Architecture
 
-Wheelhouse = a small Node server on the official `@anthropic-ai/claude-agent-sdk` + a build-free ES-module front end.
+Any Agent GUI = a small Node server on the official `@anthropic-ai/claude-agent-sdk` + a build-free ES-module front end.
 
 ```
  Browser UI ⇄ HTTP/SSE ⇄ server/index.mjs ⇄ Agent SDK query() ⇄ claude (per active session) ⇄ model provider
@@ -9,7 +9,7 @@ Wheelhouse = a small Node server on the official `@anthropic-ai/claude-agent-sdk
 Design rules:
 
 1. **Never talk to the model API.** Every model request is made by the Claude Code executable of the active
-   [profile](CONFIGURATION.md). Wheelhouse only forwards the SDK's messages and control calls.
+   [profile](CONFIGURATION.md). Any Agent GUI only forwards the SDK's messages and control calls.
 2. **Forward raw messages.** The server adds only a few synthetic `wh_*` messages (user echo, permission/dialog requests,
    lifecycle). The browser folds the stream (and transcript history) into a conversation model.
 3. **Local and loopback-only** (see [SECURITY.md](../SECURITY.md)).
@@ -19,14 +19,14 @@ Design rules:
 ## Layout
 
 ```
-bin/wheelhouse.mjs          CLI entry
+bin/any-agent-gui.mjs       CLI entry
 server/index.mjs            HTTP + SSE server, REST routes, static files, feature discovery
 server/lib/config.mjs       config file / flags / env, connection profiles, executable resolution
 server/lib/session-manager  ClaudeSession: SDK query(), event buffer, permission/dialog plumbing, control ops
 server/lib/catalog.mjs      models / commands / agents / MCP / account for a cwd (idle SDK session, cached)
 server/lib/fs-git.mjs       fs list/read/write, git info/diff/log/actions, @file search
 server/lib/claude-files.mjs settings.json / CLAUDE.md / agents|skills|commands|output-styles files per scope
-server/lib/ui-store.mjs     UI-owned state (pins, per-session meta, prefs, recents) in ~/.wheelhouse
+server/lib/ui-store.mjs     UI-owned state (pins, per-session meta, prefs, recents) in ~/.any-agent-gui
 server/lib/ui-launch.mjs    open the UI in the default browser or a standalone Chrome/Edge window
 server/lib/claude-updater.mjs keeps Claude Code up to date (own copy used at once; the profile's install swapped when idle)
 server/lib/tray.mjs         starts the Windows tray host (--tray); server/tray/tray.ps1 is the host itself
@@ -107,6 +107,6 @@ SDK types for everything the SDK exposes live in `node_modules/@anthropic-ai/cla
 - `npm test`: `test/reducer.test.mjs` (message → conversation logic), `test/config.test.mjs` (config, profiles),
   `test/server.test.mjs` (spawns the real server: security headers, origin checks, routes).
 - `scripts/browse.mjs` drives headless Chrome (puppeteer-core, no browser download); `scripts/qa/*.mjs` are end-to-end and
-  screenshot scripts, e.g. `node scripts/browse.mjs --url http://127.0.0.1:4173 --script scripts/qa/tour.mjs --lang fa`.
+  screenshot scripts, e.g. `node scripts/browse.mjs --url http://127.0.0.1:4273 --script scripts/qa/tour.mjs --lang fa`.
   The ones that send messages use a real model.
 - Live model calls cost real money: use `haiku` and tiny prompts.

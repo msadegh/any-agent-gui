@@ -1,7 +1,7 @@
 // QA: a page that stays open across a server restart must keep showing a session's live messages.
 // Needs a server already running on SERVER_PORT (started with SERVER_ARGS) and uses a real model (haiku, tiny prompts):
-//   SERVER_PID=<pid> SERVER_PORT=4197 SERVER_CWD=<work dir> SERVER_ARGS="bin/wheelhouse.mjs --port 4197 --data-dir <dir>" \
-//   node scripts/browse.mjs --url http://127.0.0.1:4197 --script scripts/qa/e2e-restart.mjs
+//   SERVER_PID=<pid> SERVER_PORT=4297 SERVER_CWD=<work dir> SERVER_ARGS="bin/any-agent-gui.mjs --port 4297 --data-dir <dir>" \
+//   node scripts/browse.mjs --url http://127.0.0.1:4297 --script scripts/qa/e2e-restart.mjs
 import { spawn } from "node:child_process";
 
 export default async function (page, tools) {

@@ -1,19 +1,19 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/msadegh/any-agent-gui/blob/main/docs/config.schema.json",
-  "title": "Wheelhouse configuration",
+  "title": "Any Agent GUI configuration",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 4173, "description": "Port to listen on (loopback only)." },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 4273, "description": "Port to listen on (loopback only)." },
     "defaultCwd": { "type": "string", "description": "Working directory used when none is chosen. Defaults to your home directory." },
-    "dataDir": { "type": "string", "description": "Where Wheelhouse keeps its own state (pins, recent projects). Default ~/.wheelhouse." },
+    "dataDir": { "type": "string", "description": "Where Any Agent GUI keeps its own state (pins, recent projects). Default ~/.any-agent-gui." },
     "workspaceRoot": { "type": "string", "description": "Parent folder for \"new folder\" sessions. Default <Documents>/Claude." },
     "systemPromptAppend": { "type": "string", "description": "Text appended to Claude Code's system prompt for every session. Empty string disables it." },
     "autoTitle": { "type": "boolean", "description": "Name new sessions with a short model-written title after the first reply (one small extra request). Default true." },
-    "artifacts": { "type": "boolean", "description": "Tell Claude it can write visual deliverables (pages, charts, diagrams, documents, SVG) to .wheelhouse/artifacts/ so Wheelhouse shows them in the Artifacts pane. Default true; the Settings toggle wins; WHEELHOUSE_ARTIFACTS=0 turns it off." },
-    "editor": { "type": "string", "description": "Executable for \"Open in editor\" on a file link (VS Code style --goto path:line). Empty = VS Code, Cursor or Windsurf where they are usually installed. WHEELHOUSE_EDITOR overrides it." },
+    "artifacts": { "type": "boolean", "description": "Tell Claude it can write visual deliverables (pages, charts, diagrams, documents, SVG) to .wheelhouse/artifacts/ so Any Agent GUI shows them in the Artifacts pane. Default true; the Settings toggle wins; ANY_AGENT_GUI_ARTIFACTS=0 turns it off." },
+    "editor": { "type": "string", "description": "Executable for \"Open in editor\" on a file link (VS Code style --goto path:line). Empty = VS Code, Cursor or Windsurf where they are usually installed. ANY_AGENT_GUI_EDITOR overrides it." },
     "tray": {
       "type": "object",
       "description": "System tray icon (Windows). Also enabled with --tray.",
@@ -51,7 +51,7 @@
         "command": { "type": "string", "description": "Executable: an absolute path or a name on PATH. Empty uses `claude` from PATH, or the binary bundled with the SDK." },
         "cli": { "type": "string", "description": "Command name shown in \"copy resume command\" (default: command or claude)." },
         "configDir": { "type": "string", "description": "Sets CLAUDE_CONFIG_DIR: where this profile's sessions and settings live." },
-        "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Environment variables for the process. ${VAR} and ${VAR:-fallback} are expanded from Wheelhouse's own environment." },
+        "env": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Environment variables for the process. ${VAR} and ${VAR:-fallback} are expanded from Any Agent GUI's own environment." },
         "unset": { "type": "array", "items": { "type": "string" }, "description": "Environment variables to remove for this profile." },
         "proxyBypass": { "type": "array", "items": { "type": "string" }, "description": "Hosts appended to NO_PROXY for this profile." }
       }

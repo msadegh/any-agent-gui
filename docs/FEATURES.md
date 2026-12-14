@@ -1,4 +1,4 @@
-# Feature coverage (Claude Code CLI and desktop app → Wheelhouse)
+# Feature coverage (Claude Code CLI and desktop app → Any Agent GUI)
 
 Legend: ✅ built and exercised live · 🟡 built, only partly exercised · ❌ not built / not applicable
 

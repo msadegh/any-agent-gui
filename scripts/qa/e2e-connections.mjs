@@ -1,6 +1,6 @@
 // QA: a page that has opened many conversations must still be able to make ordinary requests (a browser allows
 // only 6 simultaneous connections per site; open event streams must not use them all).
-//   node scripts/browse.mjs --url http://127.0.0.1:4198 --script scripts/qa/e2e-connections.mjs
+//   node scripts/browse.mjs --url http://127.0.0.1:4298 --script scripts/qa/e2e-connections.mjs
 export default async function (page) {
   return page.evaluate(async () => {
     const { newSession, openSession } = await import("/js/session.js");

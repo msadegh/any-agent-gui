@@ -10,12 +10,12 @@ Supported versions: the latest `0.x` release.
 
 ## Threat model
 
-Wheelhouse is a **local tool**: it runs on your machine as your user and lets Claude Code (and you) read files, edit
+Any Agent GUI is a **local tool**: it runs on your machine as your user and lets Claude Code (and you) read files, edit
 files and run commands there. That is its purpose. The security work is about making sure *only you* can drive it.
 
 What it does:
 
-- **Loopback only.** The server binds to `127.0.0.1`; the port is never exposed on the network by Wheelhouse.
+- **Loopback only.** The server binds to `127.0.0.1`; the port is never exposed on the network by Any Agent GUI.
 - **Origin checks.** Every `/api` request must come from a loopback `Host`, and state-changing requests (POST, PUT,
   DELETE) must carry a same-origin `Origin` header. A request that a browser marks as coming from another site
   (`Sec-Fetch-Site` other than `same-origin`, or a `Referer` from another origin) is refused for every method, so a
@@ -48,7 +48,7 @@ What it does **not** do:
   behind a reverse proxy or tunnel on a shared or public host.
 - The terminal panel is a real shell (a pseudo-terminal) and the `!` message prefix runs a command locally, both with your
   privileges and only for the page that is open on this machine. Preview frames only `localhost` / `127.0.0.1` (a CSP
-  `frame-src` allows nothing else), never Wheelhouse's own port, and runs project HTML without scripts unless you allow
+  `frame-src` allows nothing else), never Any Agent GUI's own port, and runs project HTML without scripts unless you allow
   them. Dev servers from `.claude/launch.json` start only after you confirm the command.
 - Scheduled tasks are **off by default**; when on, they run unattended only in `plan`, `acceptEdits`, `dontAsk` or
   `auto` mode (never bypass), one at a time, with turn and time limits. Resuming interrupted sessions is also off by
@@ -63,4 +63,4 @@ What it does **not** do:
 - Prefer the `default` or `acceptEdits` permission modes outside throwaway environments; use `bypassPermissions` only in
   sandboxes.
 - Keep secrets in environment variables and reference them from profiles as `${VAR}` instead of writing them into
-  `wheelhouse.config.json` (which is git-ignored by default).
+  `any-agent-gui.config.json` (which is git-ignored by default).

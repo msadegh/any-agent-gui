@@ -1,6 +1,6 @@
 // QA: a session started with its first message must show up in the sidebar list by itself (no manual refresh).
 // Uses a real model (haiku, one tiny prompt). SERVER_CWD = an existing empty folder to work in.
-//   SERVER_CWD=<dir> node scripts/browse.mjs --url http://127.0.0.1:4199 --script scripts/qa/e2e-newsession-list.mjs
+//   SERVER_CWD=<dir> node scripts/browse.mjs --url http://127.0.0.1:4299 --script scripts/qa/e2e-newsession-list.mjs
 export default async function (page, tools) {
   const cwd = process.env.SERVER_CWD;
   const before = await page.evaluate(async (cwd) => {

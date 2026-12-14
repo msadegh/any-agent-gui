@@ -8,8 +8,15 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 ### Changed
 - **The project is now any-agent-gui**: a separate repository built on claude-code-gui 0.10.0 (its history is kept),
   aiming to drive Codex, Antigravity, ZCode and other ACP agents from the same interface. The package, repository and
-  support links point at [msadegh/any-agent-gui](https://github.com/msadegh/any-agent-gui); the app is still called
-  Wheelhouse for now.
+  support links point at [msadegh/any-agent-gui](https://github.com/msadegh/any-agent-gui).
+- **Own identity alongside Wheelhouse**: the app is now **Any Agent GUI**, with the `any-agent-gui` CLI command, default
+  port `4273`, data directory `~/.any-agent-gui`, config lookup (`--config`, `ANY_AGENT_GUI_CONFIG`,
+  `./any-agent-gui.config.json`, `~/.any-agent-gui/config.json`), `ANY_AGENT_GUI_*` environment variables (without
+  falling back to `WHEELHOUSE_*`), `TERM_PROGRAM=any-agent-gui`, its own Claude Code updater staging directory
+  (`.any-agent-gui-stage`), and separate Windows tray, Start menu / Startup shortcuts and AppUserModelIDs
+  (`AnyAgentGUI.Tray`, `AnyAgentGUI.Window`). Project-level `.wheelhouse/artifacts/` and `*.wheelhouse-backup` files stay
+  shared so both apps can work on the same sessions. To bring an existing Wheelhouse setup over, copy
+  `~/.wheelhouse/config.json` to `~/.any-agent-gui/config.json`.
 
 ## [0.10.0] - 2026-11-25
 
