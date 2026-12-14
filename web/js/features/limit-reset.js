@@ -8,7 +8,7 @@ import { registerCommand } from "../core/registry.js";
 import { api } from "../core/api.js";
 
 const KINDS = [
-  { id: "", title: "Open /limit-reset", desc: "Wheelhouse cannot see which resets an account has; Claude Code shows them, or uses the one that fits." },
+  { id: "", title: "Open /limit-reset", desc: "Any Agent GUI cannot see which resets an account has; Claude Code shows them, or uses the one that fits." },
   { id: "fable", title: "Fable reset", desc: "Gives back to your weekly limit what Fable used." },
   { id: "full", title: "Full reset", desc: "Clears the 5-hour and the weekly limit." },
   { id: "5-hour", title: "5-hour reset", desc: "Clears the 5-hour limit." },

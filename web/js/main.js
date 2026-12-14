@@ -80,7 +80,7 @@ async function boot() {
     await session.loadConfig();
     applyServerDefaults(app.config.defaults);
   } catch (error) {
-    document.body.textContent = `${t("Cannot reach the Wheelhouse server")}: ${errorMessage(error)}`;
+    document.body.textContent = `${t("Cannot reach the Any Agent GUI server")}: ${errorMessage(error)}`;
     return;
   }
   mountSidebar($("#sidebar"));

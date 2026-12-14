@@ -1,7 +1,7 @@
 // Core settings sections and commands: General, Model & behavior, About + built-in slash commands.
 import { h, toast, errorMessage, copyText } from "../core/dom.js";
 
-import { t, getLang, setLang } from "../core/i18n.js";
+import { APP_NAME, t, getLang, setLang } from "../core/i18n.js";
 import { app, bus, setPrefs } from "../core/state.js";
 import { registerSettingsSection, registerCommand } from "../core/registry.js";
 import { api } from "../core/api.js";
@@ -81,7 +81,7 @@ registerSettingsSection({
       ),
       h("div.group", h("h3", t("Notifications")),
         row(t("Desktop notifications"), app.config?.nativeNotifications
-          ? t("Notify when Claude finishes, needs your approval or has a question. They also appear when this window is closed, as long as Wheelhouse runs in the tray.")
+          ? t("Notify when Claude finishes, needs your approval or has a question. They also appear when this window is closed, as long as Any Agent GUI runs in the tray.")
           : t("Notify when Claude needs approval or finishes while this tab is in the background."), (() => {
           const input = h("input", { type: "checkbox", checked: app.prefs.notifications !== false });
           input.addEventListener("change", async () => {
@@ -161,7 +161,7 @@ registerSettingsSection({
     const cfg = app.config || (await api.config());
     const catalog = app.catalog || (await session.ensureCatalog());
     el.append(
-      h("h2", "Wheelhouse"), h("p.lead", t("A graphical front end for Claude Code. It runs the real claude binary; nothing about requests is altered.")),
+      h("h2", APP_NAME), h("p.lead", t("A graphical front end for Claude Code. It runs the real claude binary; nothing about requests is altered.")),
       h("div.group", h("h3", t("Connection")),
         h("dl.kv",
           h("dt", t("Gateway")), h("dd", cfg.gateway || "—"),

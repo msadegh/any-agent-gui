@@ -1,4 +1,4 @@
-// Sessions that were working when Wheelhouse stopped: a dialog at start offers to continue them, and Settings has the
+// Sessions that were working when Any Agent GUI stopped: a dialog at start offers to continue them, and Settings has the
 // switch for continuing them automatically (off by default). The server does the work (server/lib/resume.mjs).
 import { h, modal, toast, errorMessage, baseName } from "../core/dom.js";
 import { icon } from "../core/icons.js";
@@ -40,7 +40,7 @@ async function offer() {
     width: 540,
     body: h(
       "div",
-      h("p", t("These sessions were in the middle of a turn when Wheelhouse stopped. Continue them: each gets one short message that asks it to check what already happened and then go on.")),
+      h("p", t("These sessions were in the middle of a turn when Any Agent GUI stopped. Continue them: each gets one short message that asks it to check what already happened and then go on.")),
       list(status),
       h("p.muted.small", t("Continuing uses your account's usage. Sessions you don't continue stay in Settings → Resume after restart for a few hours.")),
     ),
@@ -75,7 +75,7 @@ registerSettingsSection({
     const host = h("div");
     el.append(
       h("h2", t("Resume after restart")),
-      h("p.lead", t("If Wheelhouse is restarted (an update, a crash, a reboot) while a session is working, the turn is cut off. This continues such sessions afterwards.")),
+      h("p.lead", t("If Any Agent GUI is restarted (an update, a crash, a reboot) while a session is working, the turn is cut off. This continues such sessions afterwards.")),
       host,
     );
     const draw = (status) => {
@@ -92,7 +92,7 @@ registerSettingsSection({
       const last = status.lastResumed;
       host.replaceChildren(
         h("div.group", h("h3", t("Automatic")),
-          h("div.setting-row", h("div.grow", h("strong", t("Continue interrupted sessions by themselves")), h("small", t("Off by default. When on, sessions that were interrupted in the last {n} minutes are continued a few seconds after Wheelhouse starts: at most {max} at once, each one once. Others are only offered.", { n: status.autoWindowMin, max: status.maxAtOnce }))), h("label.switch", input)),
+          h("div.setting-row", h("div.grow", h("strong", t("Continue interrupted sessions by themselves")), h("small", t("Off by default. When on, sessions that were interrupted in the last {n} minutes are continued a few seconds after Any Agent GUI starts: at most {max} at once, each one once. Others are only offered.", { n: status.autoWindowMin, max: status.maxAtOnce }))), h("label.switch", input)),
         ),
         h("div.group", h("h3", t("Waiting to be continued")),
           status.pending.length

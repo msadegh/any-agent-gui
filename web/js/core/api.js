@@ -1,4 +1,4 @@
-// HTTP + SSE client for the Wheelhouse server.
+// HTTP + SSE client for the Any Agent GUI server.
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);

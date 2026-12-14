@@ -3,7 +3,7 @@
 // when the server has just installed a newer Claude Code (see server/lib/claude-updater.mjs).
 import { h, toast, errorMessage, confirmDialog, modal } from "../core/dom.js";
 import { icon } from "../core/icons.js";
-import { t } from "../core/i18n.js";
+import { APP_NAME, t } from "../core/i18n.js";
 import { app, bus } from "../core/state.js";
 import { registerSettingsSection } from "../core/registry.js";
 import { api } from "../core/api.js";
@@ -55,7 +55,7 @@ function notifyDone(version) {
   // Only when nobody is looking at the page: the toast is enough otherwise.
   try {
     if (document.visibilityState === "hidden" && typeof Notification !== "undefined" && Notification.permission === "granted") {
-      new Notification("Wheelhouse", { body: t("Claude Code was updated to {version}. The model list was reloaded.", { version }) });
+      new Notification(APP_NAME, { body: t("Claude Code was updated to {version}. The model list was reloaded.", { version }) });
     }
   } catch { /* notifications are optional */ }
 }
@@ -175,7 +175,7 @@ function openDialog() {
       const partial = outcome.kind === "partial";
       const f = s.failure;
       nodes.push(
-        h(`p.upd-result.${partial ? "warn" : "error"}`, icon("alert", 18), h("span", partial ? t("Wheelhouse now uses {version}, but the Claude Code your terminal runs could not be updated.", { version: s.active }) : t("The update did not work."))),
+        h(`p.upd-result.${partial ? "warn" : "error"}`, icon("alert", 18), h("span", partial ? t("Any Agent GUI now uses {version}, but the Claude Code your terminal runs could not be updated.", { version: s.active }) : t("The update did not work."))),
         h("p", failureText(s)),
         f?.kept ? h("p.upd-note", t("The previous version ({version}) was kept and is still in use.", { version: f.kept })) : null,
         f?.reason ? h("p.muted.upd-detail", { dir: "auto" }, f.reason) : s.error ? h("p.muted.upd-detail", { dir: "auto" }, s.error) : null,
@@ -207,7 +207,7 @@ registerSettingsSection({
   id: "updates", title: "Updates", icon: "download", order: 3,
   async render(el) {
     const host = h("div");
-    el.append(h("h2", t("Updates")), h("p.lead", t("Claude Code only knows the models that existed when it was built, so a new model appears here after Claude Code is updated. Wheelhouse can do that for you while nothing is running.")), host);
+    el.append(h("h2", t("Updates")), h("p.lead", t("Claude Code only knows the models that existed when it was built, so a new model appears here after Claude Code is updated. Any Agent GUI can do that for you while nothing is running.")), host);
     let timer = null;
 
     const draw = (state) => {

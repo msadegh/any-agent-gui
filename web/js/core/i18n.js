@@ -2,6 +2,8 @@
 // Call t() with an English source string and optional {placeholders}; missing keys fall back to English.
 import { fa } from "../i18n/fa.js";
 
+export const APP_NAME = "Any Agent GUI";
+
 const KEY = "wheelhouse-lang";
 let lang = "en";
 try {

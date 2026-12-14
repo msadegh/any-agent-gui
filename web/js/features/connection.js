@@ -1,4 +1,4 @@
-// Settings → Connection: which Claude Code executable/environment Wheelhouse runs (connection profiles).
+// Settings → Connection: which Claude Code executable/environment Any Agent GUI runs (connection profiles).
 import { h, toast, errorMessage, confirmDialog } from "../core/dom.js";
 import { icon } from "../core/icons.js";
 import { t } from "../core/i18n.js";
@@ -22,7 +22,7 @@ registerSettingsSection({
   id: "connection", title: "Connection", icon: "plug", order: 2,
   async render(el) {
     const host = h("div");
-    el.append(h("h2", t("Connection")), h("p.lead", t("Choose which Claude Code installation Wheelhouse runs. Profiles live in your config file and can point at another executable, a wrapper, or a gateway.")), host);
+    el.append(h("h2", t("Connection")), h("p.lead", t("Choose which Claude Code installation Any Agent GUI runs. Profiles live in your config file and can point at another executable, a wrapper, or a gateway.")), host);
     const tests = new Map();
 
     async function draw() {

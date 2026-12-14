@@ -208,7 +208,7 @@ async function gatewayGroup() {
   try {
     const { entries } = await api.get("/api/env-info");
     box.append(
-      h("p.muted.small", t("These come from how the Wheelhouse server was started (and the active connection profile). Secrets are never sent to the browser.")),
+      h("p.muted.small", t("These come from how the Any Agent GUI server was started (and the active connection profile). Secrets are never sent to the browser.")),
       h(
         "dl.kv.env-info",
         entries.flatMap((entry) => [

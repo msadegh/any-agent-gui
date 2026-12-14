@@ -2,7 +2,7 @@
 export const fa = {
   "This folder is already part of the session.": "این پوشه از قبل بخشی از سشن است.",
   "Feature {name} failed: {error}": "ویژگی {name} بارگذاری نشد: {error}",
-  "Cannot reach the Wheelhouse server": "دسترسی به سرور Wheelhouse ممکن نیست",
+  "Cannot reach the Any Agent GUI server": "دسترسی به سرور Any Agent GUI ممکن نیست",
   "Session tag": "برچسب سشن",
   "Tag (empty removes it)": "برچسب (خالی = حذف برچسب)",
   "e.g. billing, review": "مثلاً صورت‌حساب، بازبینی",

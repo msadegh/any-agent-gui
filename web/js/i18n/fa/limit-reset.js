@@ -1,6 +1,6 @@
 export const fa = {
   "Open /limit-reset": "باز کردن /limit-reset",
-  "Wheelhouse cannot see which resets an account has; Claude Code shows them, or uses the one that fits.": "Wheelhouse نمی‌تواند ببیند اکانت چه ریست‌هایی دارد؛ Claude Code آن‌ها را نشان می‌دهد یا مناسب‌ترین را استفاده می‌کند.",
+  "Any Agent GUI cannot see which resets an account has; Claude Code shows them, or uses the one that fits.": "Any Agent GUI نمی‌تواند ببیند اکانت چه ریست‌هایی دارد؛ Claude Code آن‌ها را نشان می‌دهد یا مناسب‌ترین را استفاده می‌کند.",
   "Or use a type directly (only if the account has one)": "یا مستقیم یک نوع را استفاده کن (فقط اگر اکانت آن را دارد)",
   "Open /limit-reset in Claude Code? It may use a reset of this account right away.": "/limit-reset در Claude Code باز شود؟ ممکن است همان لحظه یک ریست از این اکانت مصرف شود.",
   Open: "باز کن",

@@ -1,4 +1,4 @@
-// Settings → Diagnostics: which Claude Code Wheelhouse runs (executable, profile, config folder, versions,
+// Settings → Diagnostics: which Claude Code Any Agent GUI runs (executable, profile, config folder, versions,
 // update status) and read-only CLI checks (`claude doctor`, `auth status`, `--version`, `mcp list`).
 // Server side: server/lib/routes/diagnostics.mjs (fixed allow-list; the page only sends a check id).
 import { h, toast, errorMessage, copyText } from "../core/dom.js";
@@ -40,7 +40,7 @@ registerSettingsSection({
   icon: "gauge",
   order: 95,
   async render(el) {
-    el.append(h("h2", t("Diagnostics")), h("p.lead", t("Read-only information about the Claude Code that Wheelhouse runs. Nothing here changes your settings.")));
+    el.append(h("h2", t("Diagnostics")), h("p.lead", t("Read-only information about the Claude Code that Any Agent GUI runs. Nothing here changes your settings.")));
     const factsHost = h("div.group", h("h3", t("Environment")), h("div.muted", t("Loading…")));
     const checksHost = h("div.group");
     el.append(factsHost, checksHost);
@@ -65,9 +65,9 @@ registerSettingsSection({
           info.executable.problem ? h("div.banner.warn", icon("alert", 14), h("span", { dir: "auto" }, info.executable.problem)) : null,
           factRow(t("Profile"), info.profile.label === info.profile.name ? info.profile.name : `${info.profile.label} (${info.profile.name})`, { mono: false }),
           factRow(t("Config folder"), info.configDir),
-          factRow(t("Wheelhouse config file"), info.configFile),
+          factRow(t("Any Agent GUI config file"), info.configFile),
           factRow(t("Default folder"), info.defaultCwd),
-          factRow(t("Wheelhouse"), info.wheelhouse),
+          factRow(t("Any Agent GUI"), info.wheelhouse),
           factRow("Node.js", info.node),
           factRow(t("Operating system"), info.os),
           factRow(t("Updates"), updateText, { mono: false, copy: false }),

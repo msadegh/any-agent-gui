@@ -1,7 +1,7 @@
 // Left (right in RTL) sidebar: projects, sessions, search, filters, actions.
 import { h, ibtn, menu, formatTime, baseName, copyText, shortPath, debounce } from "../core/dom.js";
 import { icon } from "../core/icons.js";
-import { t } from "../core/i18n.js";
+import { APP_NAME, t } from "../core/i18n.js";
 import { app, bus, setPrefs } from "../core/state.js";
 import { shownState } from "../core/outbox.js";
 
@@ -38,7 +38,7 @@ export function mountSidebar(root) {
 
   const head = h(
     "div.sb-head",
-    h("div.brand", h("span.brand-mark", icon("sparkles", 16)), h("span", "Wheelhouse")),
+    h("div.brand", h("span.brand-mark", icon("sparkles", 16)), h("span", APP_NAME)),
     ibtn("panel-left", t("Hide sidebar"), () => toggleSidebar()),
   );
   const actions = h(
