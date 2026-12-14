@@ -41,8 +41,9 @@ export function parseJsonc(text) {
 /** ${VAR} and ${VAR:-fallback} from `env`; a leading ~ expands to the home directory. */
 export function interpolate(value, env, { home = true } = {}) {
   if (typeof value !== "string") return value;
+  const homeDir = typeof home === "string" ? home : homedir();
   let out = value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_, name, fallback) => env[name] ?? fallback ?? "");
-  if (home && (out === "~" || out.startsWith("~/") || out.startsWith("~\\"))) out = join(homedir(), out.slice(1));
+  if (home && (out === "~" || out.startsWith("~/") || out.startsWith("~\\"))) out = join(homeDir, out.slice(1));
   return out;
 }
 
@@ -65,10 +66,10 @@ function findConfigFile(args, env, { home, cwd }) {
   return candidates.find((path) => existsSync(path)) || null;
 }
 
-/** Locate an executable the SDK can spawn. Returns { path, source, problem? }. */
-export function resolveCommand(command, env = process.env) {
+/** Locate an executable the SDK or a driver can spawn. Returns { path, source, problem? }. */
+export function resolveCommand(command, env = process.env, { shims = false } = {}) {
   const win = process.platform === "win32";
-  const exts = win ? [".exe"] : [""];
+  const exts = win ? (shims ? [".exe", ".cmd", ".bat", ""] : [".exe"]) : [""];
   const wanted = command || "claude";
   const tryPath = (candidate) => {
     for (const ext of exts) {
@@ -98,20 +99,49 @@ export function resolveCommand(command, env = process.env) {
   return { path: null, source: "config", problem: `Command not found on PATH: ${wanted}` };
 }
 
-function normalizeProfile(name, raw, baseline) {
+function normalizeProfile(name, raw, baseline, homeDir = homedir()) {
   const env = {};
   for (const [key, value] of Object.entries(raw.env || {})) env[key] = interpolate(String(value), baseline, { home: false });
   return {
     name,
     label: raw.label || name,
     description: raw.description || "",
-    command: raw.command ? interpolate(raw.command, baseline) : "",
+    command: raw.command ? interpolate(raw.command, baseline, { home: homeDir }) : "",
     cli: raw.cli || raw.command || "claude",
-    configDir: raw.configDir ? resolve(interpolate(raw.configDir, baseline)) : "",
+    configDir: raw.configDir ? resolve(interpolate(raw.configDir, baseline, { home: homeDir })) : "",
     env,
     unset: Array.isArray(raw.unset) ? raw.unset : [],
     proxyBypass: Array.isArray(raw.proxyBypass) ? raw.proxyBypass : [],
   };
+}
+
+function normalizeAgent(id, raw, baseline, homeDir = homedir()) {
+  if (id === "claude") throw new Error('Agent id "claude" is reserved; configure Claude Code under "profiles"');
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid agent id: ${id}`);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`Invalid config for agent "${id}"`);
+  const env = {};
+  for (const [key, value] of Object.entries(raw.env || {})) {
+    const str = String(value);
+    const expandHome = str === "~" || str.startsWith("~/") || str.startsWith("~\\");
+    env[key] = interpolate(str, baseline, { home: expandHome ? homeDir : false });
+  }
+  return {
+    id,
+    driver: String(raw.driver || "").trim(),
+    label: String(raw.label || id),
+    description: String(raw.description || ""),
+    command: raw.command ? interpolate(String(raw.command), baseline, { home: homeDir }) : "",
+    args: Array.isArray(raw.args) ? raw.args.map((arg) => interpolate(String(arg), baseline, { home: homeDir })) : [],
+    env,
+    unset: Array.isArray(raw.unset) ? raw.unset.map(String) : [],
+    options: raw.options && typeof raw.options === "object" && !Array.isArray(raw.options) ? { ...raw.options } : {},
+  };
+}
+
+function normalizeAgents(rawAgents, baseline, homeDir) {
+  if (rawAgents === undefined || rawAgents === null) return null;
+  if (typeof rawAgents !== "object" || Array.isArray(rawAgents)) throw new Error('"agents" in config must be an object');
+  return Object.fromEntries(Object.entries(rawAgents).map(([id, agent]) => [id, normalizeAgent(id, agent, baseline, homeDir)]));
 }
 
 /** `home` and `cwd` are injectable for tests. */
@@ -128,9 +158,13 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, ho
     }
   }
   const rawProfiles = raw.profiles && Object.keys(raw.profiles).length ? raw.profiles : { default: { label: "Claude Code", ...(env.CLAUDE_BIN ? { command: env.CLAUDE_BIN } : {}) } };
-  const profiles = Object.fromEntries(Object.entries(rawProfiles).map(([name, profile]) => [name, normalizeProfile(name, profile, baseline)]));
+  const profiles = Object.fromEntries(Object.entries(rawProfiles).map(([name, profile]) => [name, normalizeProfile(name, profile, baseline, home)]));
   const defaultProfile = Object.hasOwn(profiles, String(raw.defaultProfile)) ? raw.defaultProfile : Object.keys(profiles)[0];
-  const dataDir = resolve(interpolate(args.dataDir || env.ANY_AGENT_GUI_DATA_DIR || raw.dataDir || join(home, ".any-agent-gui"), baseline));
+  const agents = normalizeAgents(raw.agents, baseline, home);
+  const defaultAgent = typeof raw.defaultAgent === "string" && raw.defaultAgent.trim() ? raw.defaultAgent.trim() : "claude";
+  const idleMinutes = Number(raw.agentIdleMinutes);
+  const agentIdleMinutes = Number.isFinite(idleMinutes) && idleMinutes > 0 ? idleMinutes : 15;
+  const dataDir = resolve(interpolate(args.dataDir || env.ANY_AGENT_GUI_DATA_DIR || raw.dataDir || join(home, ".any-agent-gui"), baseline, { home }));
   return {
     file,
     baseline,
@@ -147,6 +181,9 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, ho
     },
     profiles,
     defaultProfile,
+    agents,
+    defaultAgent,
+    agentIdleMinutes,
     // Give sessions the Claude-in-Chrome tools, which drive the Chrome that is already open (the Settings toggle wins).
     chrome: ["1", "true", "on", "yes"].includes(String(env.ANY_AGENT_GUI_CHROME ?? raw.chrome ?? false).toLowerCase()),
     // Tell Claude it can put visual deliverables in .wheelhouse/artifacts/ (shown in the Artifacts pane). The Settings toggle wins.
@@ -189,6 +226,14 @@ export function profileEnv(config, name) {
     env.NO_PROXY = merged;
     env.no_proxy = merged;
   }
+  return env;
+}
+
+/** Environment an agent process runs with: the original server environment + the agent's changes (never mutates process.env). */
+export function agentEnv(config, agent) {
+  const env = { ...(config.baseline || process.env) };
+  for (const key of agent.unset || []) delete env[key];
+  Object.assign(env, agent.env || {});
   return env;
 }
 
