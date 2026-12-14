@@ -173,7 +173,7 @@ export class AgentSession extends EventEmitter {
     if (this.buffer.length > MAX_BUFFER) this.buffer.splice(0, this.buffer.length - MAX_BUFFER);
     this.emit("event", entry);
 
-    if (msg.type === "result" && this.state === "running") {
+    if (msg.type === "result" && (this.state === "running" || this.state === "requires_action")) {
       this.setState("idle");
     }
     return entry;
@@ -437,18 +437,16 @@ export class AgentSession extends EventEmitter {
     this.emitMessage({ type: "system", subtype: "session_state_changed", state: this.state });
     this.manager?.emit("session.attention", { sessionId: this.id, request });
     this.manager?.emit("session.state", this.summary());
-    signal?.addEventListener(
-      "abort",
-      () => {
-        if (this.pending.get(id) !== entry) return;
-        this.pending.delete(id);
-        this.emitMessage({ type: "wh_request_resolved", id, cancelled: true });
-        resolve(onCancel());
-        if (!this.pending.size && this.state === "requires_action") this.setState("running");
-        else this.manager?.emit("session.state", this.summary());
-      },
-      { once: true },
-    );
+    const onAbort = () => {
+      if (this.pending.get(id) !== entry) return;
+      this.pending.delete(id);
+      this.emitMessage({ type: "wh_request_resolved", id, cancelled: true });
+      resolve(onCancel());
+      if (this.alive && !this.pending.size && this.state === "requires_action") this.setState("running");
+      else this.manager?.emit("session.state", this.summary());
+    };
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
   }
 
   respond(id, answer) {
@@ -472,10 +470,14 @@ export class AgentSession extends EventEmitter {
   }
 
   cancelAllPending(reason) {
+    if (!this.pending.size) return;
     for (const [id, entry] of this.pending) {
       this.pending.delete(id);
       try { entry.resolve(entry.onCancel()); } catch { /* ignore */ }
       this.emitMessage({ type: "wh_request_resolved", id, cancelled: true, reason });
+    }
+    if (this.alive && !this.pending.size && this.state === "requires_action") {
+      this.setState("running");
     }
   }
 

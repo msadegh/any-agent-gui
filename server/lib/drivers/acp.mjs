@@ -1501,7 +1501,6 @@ export function createDriver(agent, deps = {}) {
             stopReason,
             ...(modelUsage ? { modelUsage } : {}),
           }));
-          if (this.state === "requires_action" && !this.pending.size) this.setState("idle");
         } catch (error) {
           if (this.processDied || !this.alive || c.closingIntentionally) return;
           const durationMs = Math.max(0, Date.now() - startedAt);
@@ -1514,7 +1513,6 @@ export function createDriver(agent, deps = {}) {
             numTurns: 1,
             result: error.message || String(error),
           }));
-          if (this.state === "requires_action" && !this.pending.size) this.setState("idle");
         } finally {
           this.turnInFlight = false;
           this.cancellingTurn = false;
@@ -1655,9 +1653,6 @@ export function createDriver(agent, deps = {}) {
       const c = this.conn;
       if (!c || !c.rpc.alive || !this.nativeId) return null;
       this.cancellingTurn = true;
-      if (this.state === "requires_action" && !this.pending.size) {
-        this.setState("running");
-      }
       try {
         c.rpc.notify("session/cancel", { sessionId: this.nativeId });
       } catch {

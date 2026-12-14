@@ -558,3 +558,116 @@ test("Claude listSessions is never cut short by listTimeoutMs (only error → []
   assert.ok(elapsed < 500, `deleteSession did not wait for the 2s process exit (took ${elapsed}ms)`);
   releaseExit?.();
 });
+
+test("AgentSession: cancelling the last pending request restores running via setState, and result ends requires_action", async () => {
+  const { EventEmitter } = await import("node:events");
+  const managerEvents = [];
+  const fakeManager = Object.assign(new EventEmitter(), {
+    outboxView: () => null,
+  });
+  fakeManager.on("session.state", (summary) => {
+    managerEvents.push({ state: summary.state, pendingCount: summary.pending.length });
+  });
+
+  class TestSession extends AgentSession {
+    async onSend() {}
+  }
+
+  // 1. interrupt() cancels pending approvals and moves requires_action -> running via setState (before turn result).
+  const s1 = new TestSession(fakeManager, { id: "base-1", cwd: "/proj" });
+  const conv1 = createConversation("base-1");
+  const stateMsgs1 = [];
+  s1.on("event", ({ msg }) => {
+    applyMessage(conv1, msg);
+    if (msg.type === "system" && msg.subtype === "session_state_changed") {
+      stateMsgs1.push(msg.state);
+    }
+  });
+
+  await s1.start();
+  assert.equal(s1.state, "idle");
+
+  await s1.sendUser({ text: "run command" });
+  assert.equal(s1.state, "running");
+
+  const perm1 = s1.requestPermission("Bash", { command: "rm -rf build" }, { requestId: "req-1" });
+  assert.equal(s1.state, "requires_action");
+  assert.equal(conv1.state, "requires_action");
+  assert.equal(s1.pending.size, 1);
+
+  managerEvents.length = 0;
+  const interrupted = await s1.interrupt();
+  assert.equal(interrupted.interrupted, true);
+  assert.deepEqual(await perm1, { behavior: "deny", cancelled: true, message: "Request cancelled" });
+  assert.equal(s1.pending.size, 0);
+  assert.equal(s1.state, "running", "interrupt moves requires_action back to running while turn winds down");
+  assert.equal(conv1.state, "running");
+  assert.deepEqual(managerEvents, [{ state: "running", pendingCount: 0 }]);
+
+  s1.emitMessage(sdk.result({ sessionId: s1.id, stopReason: "cancelled" }));
+  assert.equal(s1.state, "idle");
+  assert.equal(conv1.state, "idle");
+  assert.deepEqual(stateMsgs1, ["idle", "running", "requires_action", "running", "idle"]);
+
+  // 2. AbortSignal cancellation only returns to running when the *last* pending request goes away.
+  const s2 = new TestSession(fakeManager, { id: "base-2", cwd: "/proj" });
+  const stateMsgs2 = [];
+  s2.on("event", ({ msg }) => {
+    if (msg.type === "system" && msg.subtype === "session_state_changed") stateMsgs2.push(msg.state);
+  });
+  await s2.start();
+  await s2.sendUser({ text: "two approvals" });
+  const acA = new AbortController();
+  const acB = new AbortController();
+  const pA = s2.requestPermission("Bash", { command: "echo a" }, { requestId: "req-a", signal: acA.signal });
+  const pB = s2.requestPermission("Bash", { command: "echo b" }, { requestId: "req-b", signal: acB.signal });
+  assert.equal(s2.pending.size, 2);
+  assert.equal(s2.state, "requires_action");
+
+  acA.abort();
+  assert.equal((await pA).cancelled, true);
+  assert.equal(s2.pending.size, 1);
+  assert.equal(s2.state, "requires_action", "still requires_action while second request remains pending");
+
+  acB.abort();
+  assert.equal((await pB).cancelled, true);
+  assert.equal(s2.pending.size, 0);
+  assert.equal(s2.state, "running", "moves back to running once the last pending request is cancelled");
+  assert.equal(stateMsgs2.at(-1), "running");
+
+  // 3. A result message ends requires_action directly (as well as running).
+  const s3 = new TestSession(fakeManager, { id: "base-3", cwd: "/proj" });
+  const conv3 = createConversation("base-3");
+  const stateMsgs3 = [];
+  s3.on("event", ({ msg }) => {
+    applyMessage(conv3, msg);
+    if (msg.type === "system" && msg.subtype === "session_state_changed") stateMsgs3.push(msg.state);
+  });
+  await s3.start();
+  await s3.sendUser({ text: "abrupt end during approval" });
+  void s3.requestPermission("Bash", { command: "echo c" }, { requestId: "req-c" });
+  assert.equal(s3.state, "requires_action");
+
+  managerEvents.length = 0;
+  s3.emitMessage(sdk.result({ sessionId: s3.id, isError: true, subtype: "error_during_execution", result: "turn ended" }));
+  assert.equal(s3.state, "idle", "result transitions requires_action to idle");
+  assert.equal(conv3.state, "idle");
+  assert.equal(stateMsgs3.at(-1), "idle");
+  assert.deepEqual(managerEvents, [{ state: "idle", pendingCount: 1 }]);
+
+  // 4. Closing a session while in requires_action cancels pending requests without emitting a transient running state.
+  const s4 = new TestSession(fakeManager, { id: "base-4", cwd: "/proj" });
+  const stateMsgs4 = [];
+  s4.on("event", ({ msg }) => {
+    if (msg.type === "system" && msg.subtype === "session_state_changed") stateMsgs4.push(msg.state);
+  });
+  await s4.start();
+  await s4.sendUser({ text: "close during approval" });
+  const pClose = s4.requestPermission("Bash", { command: "echo d" }, { requestId: "req-d" });
+  assert.equal(s4.state, "requires_action");
+  stateMsgs4.length = 0;
+  await s4.close();
+  assert.equal((await pClose).cancelled, true);
+  assert.equal(s4.state, "closed");
+  assert.deepEqual(stateMsgs4, [], "close() does not emit a transient running state");
+});
