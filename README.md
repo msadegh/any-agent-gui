@@ -33,8 +33,9 @@ terminal, and your existing configuration just works. It never talks to a model 
 ## Agents
 
 Every session belongs to one agent. **New session** starts the default one; with more than one agent, the arrow beside
-it starts the others, and each session shows its agent's badge. Sessions of different agents can run side by side, in
-separate tabs or in split view.
+it starts the others, and so does the agent button on the new-session screen, before the first message. Each session
+shows its agent's badge, and a row under the search box filters the list by agent. Sessions of different agents can run
+side by side, in separate tabs or in split view.
 
 | Agent | Connection |
 |---|---|
