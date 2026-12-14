@@ -431,10 +431,12 @@ test("acp: interrupt sends session/cancel, answers pending requests with cancell
   const created = await h.routes.createSession({ cwd: h.projectA, meta: { agentId: "antigravity" } });
   const live = h.manager.get(created.id);
   const conv = createConversation(created.id);
+  const stateChanges = [];
   let pendingReq = null;
   live.on("event", ({ msg }) => {
     applyMessage(conv, msg);
     if (msg.type === "wh_request") pendingReq = msg.request;
+    if (msg.type === "system" && msg.subtype === "session_state_changed") stateChanges.push(msg.state);
   });
 
   await live.sendUser({ text: "approval-for-cancel" });
@@ -448,6 +450,11 @@ test("acp: interrupt sends session/cancel, answers pending requests with cancell
   assert.equal(live.state, "idle");
   assert.equal(conv.state, "idle");
   assert.equal(live.lastResult.stop_reason, "cancelled");
+  assert.deepEqual(
+    stateChanges,
+    ["idle", "running", "requires_action", "running", "idle"],
+    "exact state transitions without duplicate state messages",
+  );
 
   const state = readAgentState(h.stateFile);
   assert.ok(state.calls.some((c) => c.method === "session/cancel" && c.params?.sessionId === live.nativeId));
