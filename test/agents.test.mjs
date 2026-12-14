@@ -1,13 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { agentEnv, applyProfile, loadConfig } from "../server/lib/config.mjs";
 import { UiStore } from "../server/lib/ui-store.mjs";
 import { createAgentRegistry, parseSessionId } from "../server/lib/agents.mjs";
 
-const tmp = () => mkdtempSync(join(tmpdir(), "any-agent-gui-agents-"));
+const RM_OPTS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
+function tmp(t, beforeRemove) {
+  const dir = mkdtempSync(join(tmpdir(), "any-agent-gui-agents-"));
+  t.after(async () => {
+    await beforeRemove?.();
+    rmSync(dir, RM_OPTS);
+  });
+  return dir;
+}
 
 function makeFakeBin(dir, name) {
   const isWin = process.platform === "win32";
@@ -31,8 +39,8 @@ function stubDriver(caps = {}) {
   return fn;
 }
 
-test("loadConfig parses agents, defaultAgent and agentIdleMinutes with interpolation and reserved-id checks", () => {
-  const dir = tmp();
+test("loadConfig parses agents, defaultAgent and agentIdleMinutes with interpolation and reserved-id checks", (t) => {
+  const dir = tmp(t);
   const cfgPath = join(dir, "any-agent-gui.config.json");
   writeFileSync(cfgPath, JSON.stringify({
     defaultAgent: "codex",
@@ -133,8 +141,8 @@ test("loadConfig parses agents, defaultAgent and agentIdleMinutes with interpola
   assert.deepEqual(brokenReg.list().map((a) => a.id), ["claude"]);
 });
 
-test("defaults when agents is absent and PATH is empty: only claude is listed, defaultAgent=claude, idle=15m", () => {
-  const dir = tmp();
+test("defaults when agents is absent and PATH is empty: only claude is listed, defaultAgent=claude, idle=15m", (t) => {
+  const dir = tmp(t);
   const config = loadConfig({ argv: [], env: { PATH: dir }, home: dir, cwd: dir });
   assert.equal(config.agents, null);
   assert.equal(config.defaultAgent, "claude");
@@ -151,8 +159,8 @@ test("defaults when agents is absent and PATH is empty: only claude is listed, d
   assert.equal(list[0].capabilities.claudeOnly, true);
 });
 
-test("PATH detection discovers codex, agy and zcode with DRIVERS.md defaults when agents is omitted", () => {
-  const dir = tmp();
+test("PATH detection discovers codex, agy and zcode with DRIVERS.md defaults when agents is omitted", (t) => {
+  const dir = tmp(t);
   const binDir = join(dir, "bin");
   mkdirSync(binDir, { recursive: true });
   makeFakeBin(binDir, "codex");
@@ -195,8 +203,8 @@ test("PATH detection discovers codex, agy and zcode with DRIVERS.md defaults whe
   assert.equal(explicitReg.defaultAgent, "claude", "unknown defaultAgent falls back to claude");
 });
 
-test("unknown driver or missing executable reports problem without crashing", () => {
-  const dir = tmp();
+test("unknown driver or missing executable reports problem without crashing", (t) => {
+  const dir = tmp(t);
   const file = join(dir, "c.json");
   writeFileSync(file, JSON.stringify({
     agents: {
@@ -216,9 +224,14 @@ test("unknown driver or missing executable reports problem without crashing", ()
   assert.equal(missing.instance, null);
 });
 
-test("session id resolution handles Claude ids, <agentId>~<nativeId>, live sessions and UiStore meta", async () => {
-  const dir = tmp();
-  const store = await new UiStore(join(dir, "ui-state.json")).load();
+test("session id resolution handles Claude ids, <agentId>~<nativeId>, live sessions and UiStore meta", async (t) => {
+  let store;
+  let registry;
+  const dir = tmp(t, async () => {
+    await registry?.shutdown();
+    await store?.writing;
+  });
+  store = await new UiStore(join(dir, "ui-state.json")).load();
   const fakeManager = {
     sessions: new Map(),
     get(id) { return this.sessions.get(id); },
@@ -230,7 +243,7 @@ test("session id resolution handles Claude ids, <agentId>~<nativeId>, live sessi
     },
   }));
   const config = loadConfig({ argv: ["--config", file], env: {}, home: dir, cwd: dir });
-  const registry = createAgentRegistry(config, {
+  registry = createAgentRegistry(config, {
     store,
     manager: fakeManager,
     drivers: { fake: stubDriver() },
