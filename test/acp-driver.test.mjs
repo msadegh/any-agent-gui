@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import { applyMessage, createConversation, loadHistory } from "../web/js/chat/re
 
 const fakeAcpScript = fileURLToPath(new URL("./fixtures/fake-acp-agent.mjs", import.meta.url));
 const makeTmp = () => mkdtempSync(join(tmpdir(), "any-agent-gui-acp-"));
+const RM_OPTS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
 
 function stubClaudeDriver() {
   const fn = () => ({
@@ -109,8 +110,11 @@ async function setupAcpHarness({
     agents,
     routes,
     cleanup: async () => {
+      await Promise.allSettled([...manager.sessions.values()].map((s) => s.close()));
       manager.closeAll();
       await agents.shutdown();
+      await store.writing;
+      rmSync(dir, RM_OPTS);
     },
   };
 }

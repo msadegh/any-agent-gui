@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../server/lib/config.mjs";
@@ -13,6 +13,7 @@ import * as sdk from "../server/lib/drivers/sdk-shape.mjs";
 import { applyMessage, createConversation } from "../web/js/chat/reducer.js";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "any-agent-gui-plumbing-"));
+const RM_OPTS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
 
 /**
  * In-process fake driver exercising every hook of the driver contract:
@@ -238,7 +239,7 @@ function fakeClaudeQueries() {
   };
 }
 
-async function setupHarness({
+async function setupHarness(t, {
   claudeSessions = [],
   claudeOpts = {},
   fakeOpts = {},
@@ -248,6 +249,19 @@ async function setupHarness({
   listCacheMs = 5_000,
 } = {}) {
   const dir = tmp();
+  let store;
+  let manager;
+  let agents;
+  t.after(async () => {
+    if (manager) {
+      await Promise.allSettled([...manager.sessions.values()].map((s) => s.close()));
+      manager.closeAll();
+    }
+    if (agents) await agents.shutdown();
+    if (store) await store.writing;
+    rmSync(dir, RM_OPTS);
+  });
+
   const cfgFile = join(dir, "any-agent-gui.config.json");
   writeFileSync(cfgFile, JSON.stringify({
     agents: {
@@ -256,12 +270,12 @@ async function setupHarness({
     },
   }));
   const config = loadConfig({ argv: ["--config", cfgFile], env: { PATH: "" }, home: dir, cwd: dir });
-  const store = await new UiStore(join(dir, "ui-state.json")).load();
-  const manager = new SessionManager(config, { prefs: () => store.data.prefs, query: fakeClaudeQueries() });
+  store = await new UiStore(join(dir, "ui-state.json")).load();
+  manager = new SessionManager(config, { prefs: () => store.data.prefs, query: fakeClaudeQueries() });
   clearInterval(manager.reaper);
 
   const fake = makeFakeDriverFactory(fakeOpts);
-  const agents = createAgentRegistry(config, {
+  agents = createAgentRegistry(config, {
     store,
     manager,
     drivers: {
@@ -282,12 +296,12 @@ async function setupHarness({
   return { dir, config, store, manager, agents, routes, fake };
 }
 
-test("merged session list combines Claude + fake agents, isolates failing/slow agents, and tags every entry with agentId", async () => {
+test("merged session list combines Claude + fake agents, isolates failing/slow agents, and tags every entry with agentId", async (t) => {
   const brokenDriver = makeFakeDriverFactory({ failList: true });
   const slowDriver = makeFakeDriverFactory({ slowListMs: 400 });
   const cwd = "/proj/alpha";
 
-  const { routes, agents } = await setupHarness({
+  const { routes, agents } = await setupHarness(t, {
     claudeSessions: [
       { sessionId: "claude-s1", cwd, firstPrompt: "Fix Claude bug", lastModified: 1000, createdAt: 900 },
     ],
@@ -324,8 +338,8 @@ test("merged session list combines Claude + fake agents, isolates failing/slow a
   await agents.shutdown();
 });
 
-test("create with agentId, send, approval round trip (wh_request / respond + emulated always-allow), result and history", async () => {
-  const { dir, manager, routes } = await setupHarness();
+test("create with agentId, send, approval round trip (wh_request / respond + emulated always-allow), result and history", async (t) => {
+  const { dir, manager, routes } = await setupHarness(t);
 
   const created = await routes.createSession({ cwd: dir, meta: { agentId: "fake" } });
   assert.equal(created.agentId, "fake");
@@ -386,8 +400,8 @@ test("create with agentId, send, approval round trip (wh_request / respond + emu
   assert.equal(snap.info.id, created.id);
 });
 
-test("denying a permission request marks the tool denied and completes the turn", async () => {
-  const { dir, manager, routes } = await setupHarness();
+test("denying a permission request marks the tool denied and completes the turn", async (t) => {
+  const { dir, manager, routes } = await setupHarness(t);
   const created = await routes.createSession({ cwd: dir, meta: { agentId: "fake" } });
   const live = manager.get(created.id);
   const conv = createConversation(created.id);
@@ -406,14 +420,14 @@ test("denying a permission request marks the tool denied and completes the turn"
   assert.equal(live.state, "idle");
 });
 
-test("catalog caching, rename/fork/delete dispatch & fallbacks, unsupported control → 501, and ZCode sess_<uuid> ids", async () => {
+test("catalog caching, rename/fork/delete dispatch & fallbacks, unsupported control → 501, and ZCode sess_<uuid> ids", async (t) => {
   const roDriver = makeFakeDriverFactory({
     supportMutations: false,
     initialSessions: [{ sessionId: "ro_1", cwd: "/tmp", firstPrompt: "Original prompt", lastModified: 500 }],
   });
   const zcodeLike = makeFakeDriverFactory();
 
-  const { dir, manager, routes, fake } = await setupHarness({
+  const { dir, manager, routes, fake } = await setupHarness(t, {
     extraAgents: {
       readonly: { driver: "readonly", label: "ReadOnly Agent" },
       zcode: { driver: "zcode", label: "ZCode" },
@@ -481,8 +495,8 @@ test("catalog caching, rename/fork/delete dispatch & fallbacks, unsupported cont
   );
 });
 
-test("switching the Claude profile closes Claude sessions but leaves other agents' sessions open", async () => {
-  const { dir, manager, routes, agents, fake } = await setupHarness();
+test("switching the Claude profile closes Claude sessions but leaves other agents' sessions open", async (t) => {
+  const { dir, manager, routes, agents, fake } = await setupHarness(t);
 
   const claudeDraft = await routes.createSession({ cwd: dir, start: true });
   const fakeDraft = await routes.createSession({ cwd: dir, meta: { agentId: "fake" }, start: true });
@@ -512,7 +526,7 @@ test("switching the Claude profile closes Claude sessions but leaves other agent
   assert.equal(fake.calls.shutdown, 1);
 });
 
-test("Claude listSessions is never cut short by listTimeoutMs (only error → []), and deleteSession does not await process exit", async () => {
+test("Claude listSessions is never cut short by listTimeoutMs (only error → []), and deleteSession does not await process exit", async (t) => {
   const cwd = "/proj/slow-claude";
   const slowFake = makeFakeDriverFactory({
     slowListMs: 120,
@@ -520,7 +534,7 @@ test("Claude listSessions is never cut short by listTimeoutMs (only error → []
   });
 
   // 1. Claude takes 90ms while listTimeoutMs is 30ms: Claude still returns its full list, slow non-Claude times out to [].
-  const { dir, manager, routes } = await setupHarness({
+  const { dir, manager, routes } = await setupHarness(t, {
     claudeSessions: [{ sessionId: "claude-slow-1", cwd, firstPrompt: "Large Claude project", lastModified: 2000 }],
     claudeOpts: { delayMs: 90 },
     extraAgents: { slow: { driver: "slow", label: "Slow" } },
@@ -531,7 +545,7 @@ test("Claude listSessions is never cut short by listTimeoutMs (only error → []
   assert.deepEqual(listed.sessions.map((s) => s.id), ["claude-slow-1"]);
 
   // 2. When Claude's listSessions errors, it falls back cleanly to [].
-  const failingClaude = await setupHarness({
+  const failingClaude = await setupHarness(t, {
     claudeOpts: { failList: true },
     fakeOpts: { initialSessions: [{ sessionId: "ok_1", cwd, firstPrompt: "ok", lastModified: 1000 }] },
   });
