@@ -5,6 +5,13 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 
 ## [Unreleased]
 
+### Added
+- **Multi-agent driver layer**: agent registry (`agents`, `defaultAgent`, `agentIdleMinutes` in the config file, with
+  automatic `PATH` detection for `codex`, `agy` and `zcode` when `agents` is omitted), `GET /api/agents`, merged
+  per-agent session lists (`GET /api/sessions` with `agentId` and `<agentId>~<nativeId>` ids for external sessions),
+  per-agent catalogs (`GET /api/catalog?agent=`), NDJSON stdio RPC transport, SDK message builders, `AgentSession` base
+  class, and the `claude` driver adapter (with no change in Claude Code's behaviour). See [docs/DRIVERS.md](docs/DRIVERS.md).
+
 ### Changed
 - **The project is now any-agent-gui**: a separate repository built on claude-code-gui 0.10.0 (its history is kept),
   aiming to drive Codex, Antigravity, ZCode and other ACP agents from the same interface. The package, repository and

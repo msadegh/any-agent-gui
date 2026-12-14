@@ -75,7 +75,7 @@ The interface keys everything by session id: URLs, the sidebar, the outbox, draf
 
 Loads the agents from the config (plus `claude`), creates one driver instance per agent, and answers:
 `list()`, `get(agentId)`, `forSession(id)` (from the id form, the live session or the session meta) and `shutdown()`.
-`GET /api/agents` returns, for each agent, `{ id, label, driver, available, problem?, version?, capabilities }`.
+`GET /api/agents` returns `{ defaultAgent, agents }`, with `{ id, label, driver, available, problem?, version?, capabilities }` for each agent (`POST /api/agents/:id/test` runs its `test()` check).
 
 ### Driver interface (`server/lib/drivers/<driver>.mjs`)
 
