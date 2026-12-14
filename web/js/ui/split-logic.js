@@ -36,7 +36,7 @@ export function parseStoredWidth(raw) {
 /** A stored session id: only the characters ids are made of (the same rule the hash route uses). */
 export function parseStoredId(raw) {
   const value = typeof raw === "string" ? raw.trim() : "";
-  return /^[\w-]+$/.test(value) ? value : null;
+  return /^[\w-][\w~-]*$/.test(value) ? value : null;
 }
 
 /**

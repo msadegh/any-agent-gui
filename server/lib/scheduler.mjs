@@ -29,7 +29,7 @@ export const HISTORY_LIMIT = 50;
 const CATCHUP_AFTER_MS = 2 * 60 * 1000; // later than this after its time, a run counts as a catch-up
 const RUN_STATUSES = ["queued", "running", "success", "failed", "timeout", "stopped", "skipped"];
 const ID_PATTERN = /^t-[a-f0-9]{12}$/;
-const SESSION_ID = /^[A-Za-z0-9_-]{1,80}$/; // what the send queue accepts as a session id
+const SESSION_ID = /^[A-Za-z0-9_-][A-Za-z0-9_~-]{0,79}$/; // what the send queue accepts as a session id
 const MAX_WAIT_MS = 12 * 60 * 60 * 1000; // an in-session prompt still waiting after this long is withdrawn (a stale report helps nobody)
 
 export class SchedulerError extends Error {

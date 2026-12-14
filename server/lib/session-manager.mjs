@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { query as sdkQuery } from "@anthropic-ai/claude-agent-sdk";
 import { AsyncQueue } from "./async-queue.mjs";
 import { APP_NAME } from "./config.mjs";
+import { CLAUDE_CAPABILITIES } from "./drivers/claude.mjs";
 
 const MAX_BUFFER = 6000;
 const MAX_STREAM_EVENTS = 300;
@@ -34,6 +35,7 @@ export class ClaudeSession extends EventEmitter {
     super();
     this.setMaxListeners(50);
     this.manager = manager;
+    this.agentId = "claude";
     this.id = meta.id;
     this.cwd = meta.cwd;
     this.meta = { ...meta };
@@ -64,6 +66,9 @@ export class ClaudeSession extends EventEmitter {
     return {
       id: this.id,
       cwd: this.cwd,
+      agentId: "claude",
+      driver: "claude",
+      capabilities: this.manager.agents?.get("claude")?.capabilities || CLAUDE_CAPABILITIES,
       state: this.state,
       alive: this.alive,
       pending: [...this.pending.values()].map((entry) => entry.request),
@@ -564,11 +569,12 @@ function withTimeout(promise, ms, message) {
 
 export class SessionManager extends EventEmitter {
   /** `prefs` returns the UI-owned preferences (the Settings toggles that the server must know about). */
-  constructor(config, { prefs = () => ({}), query = sdkQuery } = {}) {
+  constructor(config, { prefs = () => ({}), query = sdkQuery, agents = null } = {}) {
     super();
     this.config = config;
     this.prefs = prefs;
     this.createQuery = query; // the SDK's query(); tests pass a fake
+    this.agents = agents;
     this.sessions = new Map();
     this.gate = null;
     this.reaper = setInterval(() => this.reapIdle(), 60_000);
@@ -602,13 +608,25 @@ export class SessionManager extends EventEmitter {
       if (cwd && session.cwd !== cwd && !session.alive) session.cwd = cwd;
       return session;
     }
-    session = new ClaudeSession(this, { ...meta, id, cwd, persisted });
+    const agentId = meta.agentId || this.agents?.forSession(id)?.agentId || "claude";
+    if (agentId !== "claude") {
+      const entry = this.agents?.get(agentId);
+      if (!entry) throw new Error(`Unknown agent: ${agentId}`);
+      if (!entry.available || !entry.instance) throw new Error(entry.problem || `Agent "${agentId}" is not available`);
+      session = entry.instance.createSession(this, { ...meta, agentId, id, cwd, persisted });
+    } else {
+      session = new ClaudeSession(this, { ...meta, id, cwd, persisted });
+    }
     this.sessions.set(id, session);
     return session;
   }
 
   create({ cwd, meta = {} }) {
-    return this.open({ id: randomUUID(), cwd, persisted: false, meta });
+    const agentId = meta.agentId || this.agents?.defaultAgent || "claude";
+    const entry = agentId !== "claude" ? this.agents?.get(agentId) : null;
+    const id = entry?.instance?.createSessionId?.() || (entry?.driver === "zcode" ? `sess_${randomUUID()}` : randomUUID());
+    const nextMeta = agentId === "claude" && !meta.agentId ? meta : { ...meta, agentId };
+    return this.open({ id, cwd, persisted: false, meta: nextMeta });
   }
 
   reapIdle() {
@@ -620,10 +638,13 @@ export class SessionManager extends EventEmitter {
     }
   }
 
-  /** Stop every Claude process but keep the manager running (used when switching profiles). */
+  /** Stop every Claude process but keep other agents' sessions and the manager running (used when switching profiles). */
   closeSessions() {
-    for (const session of this.sessions.values()) session.detach();
-    this.sessions.clear();
+    for (const [id, session] of this.sessions) {
+      if (session.agentId && session.agentId !== "claude") continue;
+      session.detach();
+      this.sessions.delete(id);
+    }
   }
 
   /** Stop and forget one session (deleted). */
