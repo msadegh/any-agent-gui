@@ -115,12 +115,12 @@ function normalizeProfile(name, raw, baseline, homeDir = homedir()) {
   };
 }
 
+const AGENT_ID_RE = /^[A-Za-z0-9_-]+$/;
+
 function normalizeAgent(id, raw, baseline, homeDir = homedir()) {
-  if (id === "claude") throw new Error('Agent id "claude" is reserved; configure Claude Code under "profiles"');
-  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new Error(`Invalid agent id: ${id}`);
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`Invalid config for agent "${id}"`);
   const env = {};
-  for (const [key, value] of Object.entries(raw.env || {})) {
+  const rawEnv = raw.env && typeof raw.env === "object" && !Array.isArray(raw.env) ? raw.env : {};
+  for (const [key, value] of Object.entries(rawEnv)) {
     const str = String(value);
     const expandHome = str === "~" || str.startsWith("~/") || str.startsWith("~\\");
     env[key] = interpolate(str, baseline, { home: expandHome ? homeDir : false });
@@ -138,14 +138,35 @@ function normalizeAgent(id, raw, baseline, homeDir = homedir()) {
   };
 }
 
-function normalizeAgents(rawAgents, baseline, homeDir) {
-  if (rawAgents === undefined || rawAgents === null) return null;
-  if (typeof rawAgents !== "object" || Array.isArray(rawAgents)) throw new Error('"agents" in config must be an object');
-  return Object.fromEntries(Object.entries(rawAgents).map(([id, agent]) => [id, normalizeAgent(id, agent, baseline, homeDir)]));
+function normalizeAgents(hasAgentsKey, rawAgents, baseline, homeDir, warn) {
+  if (!hasAgentsKey || rawAgents === undefined) return null;
+  if (!rawAgents || typeof rawAgents !== "object" || Array.isArray(rawAgents)) {
+    warn('[any-agent-gui] ignoring "agents" in config: expected an object');
+    return {};
+  }
+  const out = {};
+  for (const [id, raw] of Object.entries(rawAgents)) {
+    if (id === "claude") {
+      warn('[any-agent-gui] ignoring agent "claude" in config: id "claude" is reserved; configure Claude Code under "profiles"');
+      continue;
+    }
+    if (!AGENT_ID_RE.test(id)) {
+      warn(`[any-agent-gui] ignoring agent "${id}" in config: invalid agent id`);
+      continue;
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      const problem = "Invalid agent configuration: expected an object";
+      warn(`[any-agent-gui] agent "${id}" in config: ${problem}`);
+      out[id] = { id, driver: "", label: id, description: "", command: "", args: [], env: {}, unset: [], options: {}, problem };
+      continue;
+    }
+    out[id] = normalizeAgent(id, raw, baseline, homeDir);
+  }
+  return out;
 }
 
-/** `home` and `cwd` are injectable for tests. */
-export function loadConfig({ argv = process.argv.slice(2), env = process.env, home = homedir(), cwd = process.cwd() } = {}) {
+/** `home`, `cwd` and `warn` are injectable for tests. */
+export function loadConfig({ argv = process.argv.slice(2), env = process.env, home = homedir(), cwd = process.cwd(), warn = console.warn } = {}) {
   const args = parseArgs(argv);
   const baseline = { ...env };
   const file = findConfigFile(args, env, { home, cwd });
@@ -160,7 +181,7 @@ export function loadConfig({ argv = process.argv.slice(2), env = process.env, ho
   const rawProfiles = raw.profiles && Object.keys(raw.profiles).length ? raw.profiles : { default: { label: "Claude Code", ...(env.CLAUDE_BIN ? { command: env.CLAUDE_BIN } : {}) } };
   const profiles = Object.fromEntries(Object.entries(rawProfiles).map(([name, profile]) => [name, normalizeProfile(name, profile, baseline, home)]));
   const defaultProfile = Object.hasOwn(profiles, String(raw.defaultProfile)) ? raw.defaultProfile : Object.keys(profiles)[0];
-  const agents = normalizeAgents(raw.agents, baseline, home);
+  const agents = normalizeAgents(Object.hasOwn(raw, "agents"), raw.agents, baseline, home, warn);
   const defaultAgent = typeof raw.defaultAgent === "string" && raw.defaultAgent.trim() ? raw.defaultAgent.trim() : "claude";
   const idleMinutes = Number(raw.agentIdleMinutes);
   const agentIdleMinutes = Number.isFinite(idleMinutes) && idleMinutes > 0 ? idleMinutes : 15;

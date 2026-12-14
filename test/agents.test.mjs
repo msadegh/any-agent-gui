@@ -83,14 +83,54 @@ test("loadConfig parses agents, defaultAgent and agentIdleMinutes with interpola
     Object.assign(process.env, beforeEnv);
   }
 
-  // Reserved id `claude` and ids containing `~` are rejected.
-  const badClaude = join(dir, "bad-claude.json");
-  writeFileSync(badClaude, JSON.stringify({ agents: { claude: { driver: "acp", command: "agy" } } }));
-  assert.throws(() => loadConfig({ argv: ["--config", badClaude], env: {}, home: dir, cwd: dir }), /reserved/i);
+  // Bad entries under `agents` never stop startup: one warning each, invalid/reserved ids skipped,
+  // valid ids with non-object values listed as unavailable with a clear problem.
+  const badEntries = join(dir, "bad-entries.json");
+  writeFileSync(badEntries, JSON.stringify({
+    agents: {
+      claude: { driver: "acp", command: "agy" },
+      "a~b": { driver: "acp", command: "agy" },
+      badString: "not-an-object",
+      badArray: ["x"],
+      good: { driver: "fake" },
+    },
+  }));
+  const warnings = [];
+  const warn = (msg) => warnings.push(msg);
+  const badCfg = loadConfig({ argv: ["--config", badEntries], env: { PATH: "" }, home: dir, cwd: dir, warn });
+  const fakeDriver = stubDriver();
+  fakeDriver.inProcess = true;
+  const badReg = createAgentRegistry(badCfg, { warn, drivers: { fake: fakeDriver } });
+  assert.equal(warnings.length, 4, "exactly one warning per bad entry (no duplicate warnings from registry)");
+  assert.ok(warnings.some((w) => /claude.*reserved/i.test(w)));
+  assert.ok(warnings.some((w) => /a~b.*invalid agent id/i.test(w)));
+  assert.ok(warnings.some((w) => /badString.*expected an object/i.test(w)));
+  assert.ok(warnings.some((w) => /badArray.*expected an object/i.test(w)));
 
-  const badTilde = join(dir, "bad-tilde.json");
-  writeFileSync(badTilde, JSON.stringify({ agents: { "a~b": { driver: "acp", command: "agy" } } }));
-  assert.throws(() => loadConfig({ argv: ["--config", badTilde], env: {}, home: dir, cwd: dir }), /Invalid agent id/i);
+  const listed = badReg.list();
+  assert.deepEqual(listed.map((a) => a.id), ["claude", "badString", "badArray", "good"]);
+  assert.equal(listed.find((a) => a.id === "claude").available, true);
+  assert.equal(listed.find((a) => a.id === "badString").available, false);
+  assert.match(listed.find((a) => a.id === "badString").problem, /expected an object/i);
+  assert.equal(listed.find((a) => a.id === "badArray").available, false);
+  assert.match(listed.find((a) => a.id === "badArray").problem, /expected an object/i);
+  assert.equal(listed.find((a) => a.id === "good").available, true);
+
+  // A broken top-level `agents` value that is not an object logs one warning and loads no agents from config.
+  const brokenTop = join(dir, "broken-top.json");
+  writeFileSync(brokenTop, JSON.stringify({ agents: ["not", "an", "object"] }));
+  const topWarnings = [];
+  const brokenCfg = loadConfig({
+    argv: ["--config", brokenTop],
+    env: { PATH: "" },
+    home: dir,
+    cwd: dir,
+    warn: (msg) => topWarnings.push(msg),
+  });
+  const brokenReg = createAgentRegistry(brokenCfg, { warn: (msg) => topWarnings.push(msg) });
+  assert.equal(topWarnings.length, 1);
+  assert.match(topWarnings[0], /ignoring "agents" in config: expected an object/i);
+  assert.deepEqual(brokenReg.list().map((a) => a.id), ["claude"]);
 });
 
 test("defaults when agents is absent and PATH is empty: only claude is listed, defaultAgent=claude, idle=15m", () => {
