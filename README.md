@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/chat-dark.png" alt="Wheelhouse showing a Claude Code conversation with tool calls and an approval prompt" width="900">
+  <img src="docs/images/chat-dark.png" alt="Any Agent GUI showing a Claude Code conversation with tool calls and an approval prompt" width="900">
 </p>
 
 > **Work in progress.** any-agent-gui is built on [claude-code-gui](https://github.com/msmahdinejad/claude-code-gui), the
@@ -22,12 +22,12 @@
 > it works with Claude Code only, and the rest of this page describes it. Support for more agents is on the way; see
 > [Where this is going](#where-this-is-going).
 
-Wheelhouse puts a polished interface on top of the **real Claude Code executable**. Nothing is re-implemented: it drives
+Any Agent GUI puts a polished interface on top of the **real Claude Code executable**. Nothing is re-implemented: it drives
 the official [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview), so sessions, settings, skills, MCP
 servers, plugins, hooks and permissions behave exactly as they do in the terminal, and your existing configuration just
 works. It never talks to the model API itself and never alters a request.
 
-> Wheelhouse is an independent, community project. It is not affiliated with, endorsed by or sponsored by Anthropic.
+> Any Agent GUI is an independent, community project. It is not affiliated with, endorsed by or sponsored by Anthropic.
 > "Claude" and "Claude Code" are trademarks of Anthropic, PBC.
 
 ## Where this is going
@@ -49,7 +49,7 @@ supports. Features an agent lacks are turned off in its sessions, so the Claude-
 
 Roadmap:
 
-1. Its own name, port and data folder, so it runs next to Wheelhouse.
+1. ~~Its own name, port and data folder, so it runs next to Wheelhouse.~~ Done.
 2. A driver layer, with the Claude Agent SDK as the first driver and no change in behavior.
 3. Drivers for Codex, then ACP (Antigravity and other ACP agents), then ZCode.
 4. Choosing the agent when starting a session, with the interface adapting to what that agent supports.
@@ -134,18 +134,17 @@ npm install
 npm start -- --open        # or: npm start -- --app   (standalone window via Chrome/Edge)
 ```
 
-Then open <http://127.0.0.1:4173>. Useful flags: `--port`, `--config`, `--cwd`, `--data-dir`, `--tray` (see `wheelhouse --help`).
-To quit completely, use the tray icon's *Quit*, the command palette's *Quit Wheelhouse*, or `Ctrl+C` in the terminal.
+Then open <http://127.0.0.1:4273>. Useful flags: `--port`, `--config`, `--cwd`, `--data-dir`, `--tray` (see `any-agent-gui --help`).
+To quit completely, use the tray icon's *Quit*, the command palette's *Quit Any Agent GUI*, or `Ctrl+C` in the terminal.
 
-To run it from anywhere, `npm link` inside the checkout puts a `wheelhouse` command on your `PATH`.
+To run it from anywhere, `npm link` inside the checkout puts an `any-agent-gui` command on your `PATH`.
 
-Until it has its own name, it shares Wheelhouse's port (4173), data folder (`~/.wheelhouse`) and `wheelhouse` command.
-To run both at once, start this one with `npm start -- --port 4174 --data-dir ~/.any-agent-gui`.
+It uses its own port (`4273`), data folder (`~/.any-agent-gui`) and `any-agent-gui` command, so it runs next to Wheelhouse with no extra flags.
 
 ### Connect it to *your* Claude Code
 
-With no configuration Wheelhouse runs `claude` from your `PATH` and uses your existing login. For anything else, create
-`wheelhouse.config.json` (or `~/.wheelhouse/config.json`):
+With no configuration Any Agent GUI runs `claude` from your `PATH` and uses your existing login. For anything else, create
+`any-agent-gui.config.json` (or `~/.any-agent-gui/config.json`):
 
 ```jsonc
 {
@@ -184,7 +183,7 @@ keys, Bedrock, Vertex and wrapper scripts are in [`examples/`](examples); the fu
 ## How it works
 
 ```
- Browser UI  ⇄  Wheelhouse server (127.0.0.1)  ⇄  Claude Agent SDK  ⇄  claude (your executable)  ⇄  your model provider
+ Browser UI  ⇄  Any Agent GUI server (127.0.0.1)  ⇄  Claude Agent SDK  ⇄  claude (your executable)  ⇄  your model provider
 ```
 
 The server keeps one long-lived `claude` process per active session and forwards its messages to the browser untouched;

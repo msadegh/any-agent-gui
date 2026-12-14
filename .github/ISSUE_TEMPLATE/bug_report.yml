@@ -25,8 +25,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Wheelhouse version
-      description: Output of `wheelhouse --version` or the About page.
+      label: Any Agent GUI version
+      description: Output of `any-agent-gui --version` or the About page.
     validations:
       required: true
   - type: input

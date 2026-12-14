@@ -17,7 +17,7 @@ other setups). Live model calls cost money: when you test against a real model, 
 ## Project layout
 
 ```
-bin/            CLI entry (`wheelhouse`)
+bin/            CLI entry (`any-agent-gui`)
 server/         HTTP + SSE server, session manager, config/profiles, route modules (server/lib/routes)
 web/            front end: plain ES modules, no build step (web/js/core, chat, ui, features, i18n)
 scripts/        build-vendor, extract-i18n, headless-browser QA helpers (scripts/qa)
@@ -32,7 +32,7 @@ rarely edit shared code.
 ## Ground rules
 
 - **Never call a model API from this project.** All model traffic goes through the Claude Code executable (via the
-  Agent SDK). Wheelhouse must not alter or proxy requests.
+  Agent SDK). Any Agent GUI must not alter or proxy requests.
 - **Security matters**: the server runs commands and edits files on the user's behalf. New routes must validate paths,
   keep the same-origin check, and never expose secrets to the browser. See [SECURITY.md](SECURITY.md).
 - **Right-to-left is a first-class citizen.** Use logical CSS (`margin-inline-start`, `inset-inline-end`, …), put
@@ -49,7 +49,7 @@ rarely edit shared code.
 
 - `npm test` runs the suites in `test/`: conversation reducer, config/profiles, and a real server process.
 - `scripts/qa/` has headless-Chrome end-to-end scripts
-  (`node scripts/browse.mjs --url http://127.0.0.1:4173 --script scripts/qa/e2e-core.mjs`). They use a real model and
+  (`node scripts/browse.mjs --url http://127.0.0.1:4273 --script scripts/qa/e2e-core.mjs`). They use a real model and
   are not part of CI.
 
 ## Pull requests

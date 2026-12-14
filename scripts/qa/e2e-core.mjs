@@ -1,5 +1,5 @@
 // End-to-end checks of core flows with a real model (haiku, tiny prompts).
-// node scripts/browse.mjs --url http://127.0.0.1:4174 --script scripts/qa/e2e-core.mjs
+// node scripts/browse.mjs --url http://127.0.0.1:4273 --script scripts/qa/e2e-core.mjs
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

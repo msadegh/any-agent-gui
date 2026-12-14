@@ -1,7 +1,7 @@
 // QA: in the standalone window (page opened with ?app=1) clicking an external link must be handed to the server
 // (POST /api/open-external) and must NOT navigate or open a window of the page itself; in a normal tab it must be left
-// to the browser. Start the server with WHEELHOUSE_NO_OPEN=1 so no real browser is launched.
-//   node scripts/browse.mjs --url "http://127.0.0.1:4199/?app=1" --script scripts/qa/e2e-external-links.mjs
+// to the browser. Start the server with ANY_AGENT_GUI_NO_OPEN=1 so no real browser is launched.
+//   node scripts/browse.mjs --url "http://127.0.0.1:4299/?app=1" --script scripts/qa/e2e-external-links.mjs
 export default async function (page, tools) {
   await tools.sleep(1500);
   const calls = [];

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Wheelhouse itself is MIT licensed. It includes or depends on the following components.
+Any Agent GUI itself is MIT licensed. It includes or depends on the following components.
 
 ## Bundled in the repository
 
@@ -26,7 +26,7 @@ Mermaid's browser build contains its own dependencies, all permissively licensed
 | [zod](https://github.com/colinhacks/zod) | MIT |
 | [node-pty](https://github.com/microsoft/node-pty) (optional, for the real terminal) | MIT |
 
-Using Claude Code and the Agent SDK is subject to Anthropic's terms of service. Wheelhouse does not include, modify or
+Using Claude Code and the Agent SDK is subject to Anthropic's terms of service. Any Agent GUI does not include, modify or
 redistribute Claude Code.
 
 ## Trademarks
