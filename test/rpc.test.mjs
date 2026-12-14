@@ -162,13 +162,22 @@ test("rpc: close() escalates from stdin EOF to SIGTERM to SIGKILL by PID", async
   const eofExit = await onEof.close({ stdinWaitMs: 500, termWaitMs: 500, killWaitMs: 500 });
   assert.equal(eofExit.code, 0);
 
-  // 2. Ignores stdin EOF, exits on SIGTERM.
+  // 2. Ignores stdin EOF, stops at the SIGTERM stage (without waiting out termWaitMs for SIGKILL).
   const onTerm = createRpc({ command: process.execPath, args: [fixture, "--rpc-child", "--shutdown=sigterm"] });
   await onTerm.request("echo", { step: "sigterm" });
-  const termExit = await onTerm.close({ stdinWaitMs: 80, termWaitMs: 800, killWaitMs: 500 });
+  const t0 = Date.now();
+  const termExit = await onTerm.close({ stdinWaitMs: 80, termWaitMs: 4000, killWaitMs: 500 });
+  const elapsed = Date.now() - t0;
+  assert.ok(elapsed < 3000, `ended at SIGTERM stage without waiting 4s for SIGKILL (took ${elapsed}ms)`);
+  if (process.platform === "win32") {
+    // Windows has no real SIGTERM: process.kill(pid, "SIGTERM") terminates immediately (exit code 1, no handler).
+    assert.equal(onTerm.alive, false);
+    assert.ok(termExit.code !== null || termExit.signal !== null);
+    return;
+  }
   assert.equal(termExit.code, 0);
 
-  // 3. Ignores both stdin EOF and SIGTERM, terminated by SIGKILL.
+  // 3. POSIX only: ignores both stdin EOF and SIGTERM, terminated by SIGKILL.
   const onKill = createRpc({ command: process.execPath, args: [fixture, "--rpc-child", "--shutdown=sigkill"] });
   await onKill.request("echo", { step: "sigkill" });
   const killExit = await onKill.close({ stdinWaitMs: 80, termWaitMs: 120, killWaitMs: 1000 });

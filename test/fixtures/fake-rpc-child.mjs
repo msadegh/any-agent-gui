@@ -1,5 +1,6 @@
 // Small NDJSON RPC child process used by test/rpc.test.mjs.
-// Guarded by `--rpc-child` because `node --test` executes every `test/**/*.mjs` file during discovery.
+// Every script in test/fixtures/ must exit 0 immediately when started without its own flag,
+// because `node --test` discovers and runs every `test/**/*.mjs` file.
 if (process.argv.includes("--rpc-child")) {
   runChild();
 }
