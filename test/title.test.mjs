@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deriveTitle } from "../server/lib/title.mjs";
-import { cleanTitle } from "../server/lib/titler.mjs";
+import { cleanTitle, generateTitle } from "../server/lib/titler.mjs";
+
+/** A stand-in for the SDK's query(): yields the given messages. */
+const replying = (...messages) => () => Object.assign((async function* () { yield* messages; })(), { close() {} });
 
 test("model replies are cleaned into plain titles", () => {
   assert.equal(cleanTitle('"Refactor auth middleware."'), "Refactor auth middleware");
@@ -10,6 +13,15 @@ test("model replies are cleaned into plain titles", () => {
   assert.equal(cleanTitle("**Add dark mode**"), "Add dark mode");
   assert.equal(cleanTitle(""), "");
   assert.equal(cleanTitle("x".repeat(200)), "");
+});
+
+test("an error reply from Claude Code never becomes a title", async () => {
+  const say = (text, extra = {}) => ({ type: "assistant", message: { content: [{ type: "text", text }] }, ...extra });
+  const ok = await generateTitle({}, { prompt: "p", run: replying(say("Fix login bug"), { type: "result", is_error: false }) });
+  assert.equal(ok, "Fix login bug");
+  const notLoggedIn = replying(say("Not logged in · Please run /login", { error: "authentication_failed" }), { type: "result", is_error: true });
+  assert.equal(await generateTitle({}, { prompt: "p", run: notLoggedIn }), "");
+  assert.equal(await generateTitle({}, { prompt: "p", run: replying(say("API Error: 529"), { type: "result", is_error: true }) }), "");
 });
 
 test("short prompts are kept as they are", () => {
