@@ -51,6 +51,7 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 - Deleting a Claude session that is still running no longer leaves an empty "Untitled session" behind: Claude Code
   wrote its session metadata back to the deleted transcript while it shut down, so the transcript is now removed again
   once the process has exited.
+- The automatic session title is no longer taken from an error reply ("Not logged in · Please run /login", an API error).
 
 ## [0.10.0] - 2026-11-25
 

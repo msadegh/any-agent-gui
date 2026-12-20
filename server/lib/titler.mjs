@@ -12,8 +12,8 @@ export function cleanTitle(text) {
   return title.length >= 2 && title.length <= 70 ? title : "";
 }
 
-export async function generateTitle(config, { cwd, prompt, model = "haiku", timeoutMs = 30_000 }) {
-  const q = query({
+export async function generateTitle(config, { cwd, prompt, model = "haiku", timeoutMs = 30_000, run = query }) {
+  const q = run({
     prompt: `${INSTRUCTION}\n\n<message>\n${String(prompt).slice(0, 1500)}\n</message>`,
     options: {
       ...(config.claudeBin ? { pathToClaudeCodeExecutable: config.claudeBin } : {}),
@@ -30,15 +30,21 @@ export async function generateTitle(config, { cwd, prompt, model = "haiku", time
   });
   const timer = setTimeout(() => q.close(), timeoutMs);
   let text = "";
+  let failed = false;
   try {
     for await (const msg of q) {
       if (msg.type === "assistant") {
-        for (const block of msg.message?.content || []) if (block.type === "text") text += block.text;
-      } else if (msg.type === "result") break;
+        // "Not logged in · Please run /login", "API Error: …": Claude Code's word about the request, not a title.
+        if (msg.error) failed = true;
+        else for (const block of msg.message?.content || []) if (block.type === "text") text += block.text;
+      } else if (msg.type === "result") {
+        if (msg.is_error) failed = true;
+        break;
+      }
     }
   } finally {
     clearTimeout(timer);
     q.close();
   }
-  return cleanTitle(text);
+  return failed ? "" : cleanTitle(text);
 }
