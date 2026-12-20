@@ -1,6 +1,7 @@
 // What the Claude Agent SDK's session list misses: it reads only the first 64 KB of a transcript, and a first message
 // with pasted images (base64 inside that one line) pushes the session's cwd and first prompt past it. These helpers
 // read a transcript line by line until both are found and remember the answer per file.
+import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -69,7 +70,12 @@ async function scan(path) {
     }
   } finally {
     lines.close();
-    input.destroy();
+    // Wait for the file to be closed: on Windows an open handle keeps Claude Code (and a delete) from replacing it.
+    if (!input.closed) {
+      const closed = once(input, "close").catch(() => {});
+      input.destroy();
+      await closed;
+    }
   }
   head.firstPrompt ||= state.command || undefined;
   return head;
