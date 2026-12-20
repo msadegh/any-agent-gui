@@ -94,12 +94,18 @@ export function createDriver(_agent, deps = {}) {
       await sdk.renameSession(id, title, { dir: cwd });
     },
 
-    async remove(id, { cwd } = {}) {
-      await sdk.deleteSession(id, { dir: cwd || undefined }).catch(() => {});
-      // A wrong/missing cwd makes the call above a silent no-op; delete by id alone if the transcript is still there.
-      if (await sdk.getSessionInfo?.(id).catch(() => null)) {
-        await sdk.deleteSession(id).catch(() => {});
-      }
+    async remove(id, { cwd, exited } = {}) {
+      const removeTranscript = async () => {
+        await sdk.deleteSession(id, { dir: cwd || undefined }).catch(() => {});
+        // A wrong/missing cwd makes the call above a silent no-op; delete by id alone if the transcript is still there.
+        if (await sdk.getSessionInfo?.(id).catch(() => null)) {
+          await sdk.deleteSession(id).catch(() => {});
+        }
+      };
+      await removeTranscript();
+      // Claude Code writes the session's metadata (last prompt, title, cost) to the transcript while it shuts down. A
+      // process that outlives the delete brings the file back with no messages in it: delete it again once it exited.
+      if (exited) Promise.resolve(exited).then(removeTranscript).catch(() => {});
     },
 
     async fork(id, { cwd, upToMessageId, title } = {}) {

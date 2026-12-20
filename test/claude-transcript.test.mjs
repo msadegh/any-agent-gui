@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import * as sdk from "@anthropic-ai/claude-agent-sdk";
 import { createDriver, transcriptCwd, transcriptFirstPrompt } from "../server/lib/drivers/claude.mjs";
 import { promptText, transcriptHead } from "../server/lib/drivers/claude-transcript.mjs";
 
@@ -95,4 +96,25 @@ test("promptText follows the SDK's rules for a first prompt", () => {
   assert.equal(state.command, "/model");
   assert.equal(promptText(user("x".repeat(300))).length, 201);
   assert.equal(promptText({ type: "assistant", message: { content: "no" } }), undefined);
+});
+
+test("deleting a session removes the transcript again after its process wrote metadata back while exiting", async (t) => {
+  const { configDir, id, path, cfiles } = setup(t);
+  const previous = process.env.CLAUDE_CONFIG_DIR;
+  process.env.CLAUDE_CONFIG_DIR = configDir;
+  t.after(() => {
+    if (previous === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = previous;
+  });
+  const driver = createDriver({}, { cfiles, sdk });
+  let exit;
+  const exited = new Promise((resolve) => { exit = resolve; });
+  await driver.remove(id, { exited });
+  assert.equal(existsSync(path), false, "deleted at once");
+
+  // What Claude Code does on its way out: re-append the session metadata, which creates the file again.
+  writeFileSync(path, `${JSON.stringify({ type: "last-prompt", lastPrompt: "hi", sessionId: id })}\n${JSON.stringify({ type: "cost-state", sessionId: id })}\n`);
+  exit();
+  for (let i = 0; i < 50 && existsSync(path); i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(existsSync(path), false, "the ghost written during shutdown is gone too");
 });

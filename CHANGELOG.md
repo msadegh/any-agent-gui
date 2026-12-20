@@ -48,6 +48,9 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
 - Claude sessions whose first message had pasted images are listed under their project instead of "—" and get a title
   (the sidebar one and the automatic one): the Claude Agent SDK reads only the first 64 KB of a transcript, and the
   pictures push the folder and the prompt past it, so Any Agent GUI now reads them from the transcript itself.
+- Deleting a Claude session that is still running no longer leaves an empty "Untitled session" behind: Claude Code
+  wrote its session metadata back to the deleted transcript while it shut down, so the transcript is now removed again
+  once the process has exited.
 
 ## [0.10.0] - 2026-11-25
 

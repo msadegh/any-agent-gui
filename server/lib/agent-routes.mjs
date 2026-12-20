@@ -329,8 +329,8 @@ export function createAgentRoutes({
       throw new UnsupportedError("delete", agent?.label || agentId);
     }
     const dir = cwd || manager.get(id)?.cwd;
-    manager.remove(id); // also ends the streams attached to it
-    await driver.remove(nativeId, { cwd: dir });
+    const exited = manager.remove(id); // also ends the streams attached to it (not awaited: a process can be slow to go)
+    await driver.remove(nativeId, { cwd: dir, exited });
     invalidateListCache(agentId);
     manager.emit("sessions.changed");
     return { ok: true };
