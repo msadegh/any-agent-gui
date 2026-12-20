@@ -44,6 +44,11 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
   shared so both apps can work on the same sessions. To bring an existing Wheelhouse setup over, copy
   `~/.wheelhouse/config.json` to `~/.any-agent-gui/config.json`.
 
+### Fixed
+- Claude sessions whose first message had pasted images are listed under their project instead of "—" and get a title
+  (the sidebar one and the automatic one): the Claude Agent SDK reads only the first 64 KB of a transcript, and the
+  pictures push the folder and the prompt past it, so Any Agent GUI now reads them from the transcript itself.
+
 ## [0.10.0] - 2026-11-25
 
 ### Added
