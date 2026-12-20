@@ -28,6 +28,7 @@ import { openExternal, openUi } from "./lib/ui-launch.mjs";
 import { startTray } from "./lib/tray.mjs";
 import { Notifier, folderName } from "./lib/notifier.mjs";
 import { generateTitle } from "./lib/titler.mjs";
+import { transcriptFirstPrompt } from "./lib/drivers/claude.mjs";
 import { windowAssets } from "./lib/launchers.mjs";
 
 /** How to open the UI: default browser, or the standalone window (with its own icon and taskbar identity on Windows). */
@@ -602,8 +603,11 @@ manager.on("session.first-result", async (live) => {
   if (!config.autoTitle || (live.agentId && live.agentId !== "claude")) return;
   try {
     const info = await getSessionInfo(live.id); // by id only: a cwd that is spelled differently (8.3 names) finds nothing
-    if (!info || info.customTitle || store.sessionMeta(live.id).title || !info.firstPrompt) return;
-    const title = await trackClaude(config.claudeBin, generateTitle(config, { cwd: live.cwd, prompt: info.firstPrompt }));
+    if (!info || info.customTitle || store.sessionMeta(live.id).title) return;
+    // The SDK reads only the head of the transcript: pasted pictures in the first message push its text past it.
+    const prompt = info.firstPrompt || (await transcriptFirstPrompt(live.id));
+    if (!prompt) return;
+    const title = await trackClaude(config.claudeBin, generateTitle(config, { cwd: live.cwd, prompt }));
     if (!title) return;
     await renameSession(live.id, title).catch(() => store.patchSessionMeta(live.id, { title }));
     live.meta.title = title;

@@ -1,38 +1,28 @@
 // Claude Code driver: thin adapter around `ClaudeSession`, `Catalog` and the Claude Agent SDK
 // transcript helpers so routes can treat Claude and every other agent uniformly without changing
 // Claude's existing behaviour. See docs/DRIVERS.md.
-import { open, readdir } from "node:fs/promises";
-import { join } from "node:path";
 import * as defaultSdk from "@anthropic-ai/claude-agent-sdk";
 import { ClaudeSession } from "../session-manager.mjs";
 import * as defaultCfiles from "../claude-files.mjs";
 import { testProfile } from "../config.mjs";
 import { CLAUDE_CAPABILITIES, CLAUDE_PERMISSION_MODES } from "./claude-capabilities.mjs";
+import { completeFromTranscripts, findTranscript, transcriptHead } from "./claude-transcript.mjs";
 
 export { CLAUDE_CAPABILITIES, CLAUDE_PERMISSION_MODES };
 
-/** cwd recorded in a transcript, read from its first few MB (the SDK only looks at the head chunk). */
+async function headOf(id, cfiles) {
+  const path = await findTranscript(cfiles.configDir(), id);
+  return path ? transcriptHead(path).catch(() => null) : null;
+}
+
+/** cwd recorded in a transcript, read past the head chunk the SDK looks at. */
 export async function transcriptCwd(id, cfiles = defaultCfiles) {
-  const root = join(cfiles.configDir(), "projects");
-  let folders;
-  try {
-    folders = await readdir(root, { withFileTypes: true });
-  } catch {
-    return undefined;
-  }
-  const size = 4 * 1024 * 1024;
-  for (const folder of folders) {
-    let handle;
-    try {
-      handle = await open(join(root, folder.name, `${id}.jsonl`), "r");
-      const { buffer, bytesRead } = await handle.read(Buffer.alloc(size), 0, size, 0);
-      const match = /"cwd":"((?:[^"\\]|\\.)*)"/.exec(buffer.toString("utf8", 0, bytesRead));
-      if (match) return JSON.parse(`"${match[1]}"`);
-    } catch { /* not in this project folder */ } finally {
-      await handle?.close();
-    }
-  }
-  return undefined;
+  return (await headOf(id, cfiles))?.cwd;
+}
+
+/** First prompt of a transcript (its text blocks, without pictures), read past the head chunk the SDK looks at. */
+export async function transcriptFirstPrompt(id, cfiles = defaultCfiles) {
+  return (await headOf(id, cfiles))?.firstPrompt;
 }
 
 export function createDriver(_agent, deps = {}) {
@@ -53,7 +43,9 @@ export function createDriver(_agent, deps = {}) {
 
     async listSessions({ cwd, limit = 300 } = {}) {
       const infos = await sdk.listSessions({ dir: cwd || undefined, limit, includeWorktrees: true });
-      return (infos || []).map((info) => ({ ...info, agentId: "claude" }));
+      const list = (infos || []).map((info) => ({ ...info, agentId: "claude" }));
+      // A first message with pasted images hides cwd and first prompt from the SDK: read them from the transcript.
+      return completeFromTranscripts(list, cfiles.configDir());
     },
 
     async history(id, { cwd } = {}) {
