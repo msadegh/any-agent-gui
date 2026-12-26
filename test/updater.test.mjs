@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { EventEmitter } from "node:events";
 import { ClaudeUpdater, binIn, compareVersions, installOf, npmCommand } from "../server/lib/claude-updater.mjs";
 import { claudeBinsInUse, claudeBusy, trackClaude } from "../server/lib/claude-processes.mjs";
+import { profileEnv as buildProfileEnv } from "../server/lib/config.mjs";
 
 const REL = join("node_modules", "@anthropic-ai", "claude-code");
 const MIN = 1000; // the updater is told that anything below this is a stub (the real limit is 50 MB)
@@ -122,7 +123,6 @@ async function setup({
   symlinked = false,
   writable,
   profileEnv,
-  configExtras = {},
   channel = "latest",
   platform = process.platform,
   processes = { busy: () => false, binsInUse: () => new Set() },
@@ -164,7 +164,7 @@ async function setup({
   const runCalls = [];
   const gates = [];
   const ctx = { root, dataDir, prefix, pkgDir, pkgRel, OWN, calls, runCalls, gates, stage, copy, nativeMode, nativeStderr, breakInPlace };
-  const config = { claudeBin: OWN, dataDir, ...configExtras };
+  const config = { claudeBin: OWN, dataDir };
   const manager = { sessions: new Map(sessions.map((s, i) => [String(i), s])), hold: (promise) => gates.push(promise) };
   const catalog = { inflight: new Map(), invalidated: 0, invalidate() { this.invalidated += 1; } };
   const run = async (file, args, options = {}) => {
@@ -634,29 +634,29 @@ test("when step 1 is allowed and the system prefix is read-only, the own copy st
 
 test("a native install runs <bin> install <version> without the auto-updater block vars, updates state, reloads models and emits updated", async () => {
   const busy = session({ state: "running" });
+  const profileConfig = {
+    baseline: { PATH: "/usr/bin", HTTPS_PROXY: "http://proxy.local:8080", DISABLE_AUTOUPDATER: "1" },
+    profiles: {
+      work: {
+        name: "work",
+        command: "",
+        configDir: "",
+        unset: [],
+        proxyBypass: [],
+        env: {
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+          DISABLE_UPDATES: "1",
+          ANTHROPIC_BASE_URL: "https://gw.example",
+        },
+      },
+    },
+  };
   const ctx = await setup({
     native: true,
     sessions: [busy],
     channel: "stable",
     latest: { latest: "2.1.330", stable: "2.1.322" },
-    configExtras: {
-      baseline: { PATH: "/usr/bin", HTTPS_PROXY: "http://proxy.local:8080", DISABLE_AUTOUPDATER: "1" },
-      activeProfile: "work",
-      profiles: {
-        work: {
-          name: "work",
-          command: "",
-          configDir: "",
-          unset: [],
-          proxyBypass: [],
-          env: {
-            CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
-            DISABLE_UPDATES: "1",
-            ANTHROPIC_BASE_URL: "https://gw.example",
-          },
-        },
-      },
-    },
+    profileEnv: () => buildProfileEnv(profileConfig, "work"),
   });
   const updated = [];
   let sleeps = 0;

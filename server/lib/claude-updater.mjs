@@ -27,7 +27,6 @@ import { constants as fsConstants, existsSync, readlinkSync, realpathSync } from
 import { access, mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { claudeProcesses } from "./claude-processes.mjs";
-import { hasProfile, profileEnv } from "./config.mjs";
 
 const PACKAGE = "@anthropic-ai/claude-code";
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -172,9 +171,9 @@ export class ClaudeUpdater extends EventEmitter {
    * @param {number} [deps.minBinaryBytes]  a Claude Code binary smaller than this is a stub, not a working install
    * @param {number} [deps.progressMs]  how often the size of the staging folder is looked at
    */
-  constructor({ config, manager, catalog, profileBin, customCommand = () => false, profileEnv: getEnv = () => (config?.profiles && hasProfile(config, config.activeProfile) ? profileEnv(config, config.activeProfile) : { ...process.env }), enabled = () => true, channel = () => "latest", run = defaultRun, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()), exists = existsSync, realpath = resolveBin, writable = canWrite, platform = process.platform, processes = claudeProcesses, npmCommand: npmCmd = npmCommand(), locked: isLocked = locked, size = fileSize, minBinaryBytes = MIN_BINARY_BYTES, progressMs = PROGRESS_MS }) {
+  constructor({ config, manager, catalog, profileBin, customCommand = () => false, profileEnv = () => ({ ...process.env }), enabled = () => true, channel = () => "latest", run = defaultRun, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()), exists = existsSync, realpath = resolveBin, writable = canWrite, platform = process.platform, processes = claudeProcesses, npmCommand: npmCmd = npmCommand(), locked: isLocked = locked, size = fileSize, minBinaryBytes = MIN_BINARY_BYTES, progressMs = PROGRESS_MS }) {
     super();
-    Object.assign(this, { config, manager, catalog, profileBin, customCommand, profileEnv: getEnv, isEnabled: enabled, channel, run, sleep, exists, realpath, writable, platform, processes, npmCmd, locked: isLocked, size, minBinaryBytes, progressMs });
+    Object.assign(this, { config, manager, catalog, profileBin, customCommand, profileEnv, isEnabled: enabled, channel, run, sleep, exists, realpath, writable, platform, processes, npmCmd, locked: isLocked, size, minBinaryBytes, progressMs });
     this.state = { installed: null, active: null, latest: null, phase: "idle", checkedAt: 0, updatedAt: 0, updatedFrom: null, updatedTo: null, error: null, failure: null, target: null, progress: null, failedVersion: null, failedAt: 0 };
     this.job = null;
     this.timers = [];
