@@ -31,6 +31,7 @@ function failureText(s) {
   if (kind === "locked") return t("Claude Code is in use, so its files could not be replaced. Close Claude Code windows in your terminal and try again.");
   if (kind === "incomplete") return t("The new version did not start once it was installed, so the old one was put back.");
   if (kind === "restore") return t("The old files could not be put back automatically. They are kept in a backup folder next to the installation.");
+  if (kind === "permission") return t("Any Agent GUI may not write to the folder Claude Code is installed in, so it cannot update it. Update it as the folder's owner, or give this user write access to it.");
   return t("The new version could not be downloaded completely.");
 }
 
@@ -229,21 +230,28 @@ registerSettingsSection({
         state.checkedAt ? `${t("Last checked")}: ${new Date(state.checkedAt).toLocaleTimeString()}` : null,
       ].filter(Boolean);
       const percent = percentOf(state);
+      const other = state.install === "other"; // a wrapper script or another installer: updated the way it was installed
       const note = state.error
-        ? h("div.banner.warn", icon("alert", 14), h("span", { dir: "auto" }, state.failure ? failureText(state) : t(state.error)))
+        ? h("div.banner.warn", icon("alert", 14), h("div.grow", h("div", { dir: "auto" }, state.failure ? failureText(state) : t(state.error)), state.failure?.reason ? h("small.muted", { dir: "auto" }, state.failure.reason) : null))
         : state.phase !== "idle" && PHASES[state.phase]
           ? h("div.banner.info", icon("refresh", 14), h("span", t(PHASES[state.phase]), percent !== null ? ` ${showPercent(percent)}` : ""))
-          : state.updateAvailable
-            ? h("div.banner.info", icon("download", 14), h("span", t("A newer version is available.")))
-            : state.active ? h("div.banner.info", icon("check-circle", 14), h("span", t("Claude Code is up to date."))) : null;
+          : state.updateAvailable && other
+            ? h("div.banner.info", icon("info", 14), h("span", t("A newer version is available, but Any Agent GUI cannot tell how this Claude Code was installed (a wrapper script or another installer). Update it the way it was installed.")))
+            : state.updateAvailable
+              ? h("div.banner.info", icon("download", 14), h("span", t("A newer version is available.")))
+              : state.active ? h("div.banner.info", icon("check-circle", 14), h("span", t("Claude Code is up to date."))) : null;
       host.replaceChildren(
         h("div.group", h("h3", t("Claude Code")),
           h("div.setting-row", h("div.grow", h("strong", t("Update automatically")), h("small", t("When a newer version is out it is downloaded in the background and used for every new session right away; sessions that are working keep going. The Claude Code your terminal runs is updated once no session is working."))), h("label.switch", input)),
           h("div.setting-row", h("div.grow", h("strong", t("Version")), h("small", { dir: "ltr" }, bits.join(" · ") || "…")), h("div", { style: { display: "flex", gap: "8px" } },
             h("button.btn", { type: "button", onclick: async () => { try { draw(await api.post("/api/update/check", {})); } catch (error) { toast(errorMessage(error), "error"); } } }, t("Check now")),
-            state.updateAvailable || state.phase === "waiting" || (state.installed && state.active && state.installed !== state.active)
+            !other && (state.updateAvailable || state.phase === "waiting" || (state.installed && state.active && state.installed !== state.active))
               ? h("button.btn.primary", { type: "button", onclick: async () => {
-                if (!(await confirmDialog({ title: t("Update now"), message: t("Sessions that run the old version are stopped, also if they are working; they continue on your next message. Claude Code windows open in a terminal can block the update."), confirmLabel: t("Update now") }))) return;
+                // A native install gets the new version next to the old one (`claude install`); nothing is stopped.
+                const message = state.install === "native"
+                  ? t("The new version is installed next to the current one. New sessions use it; sessions that are running keep their version until they start again.")
+                  : t("Sessions that run the old version are stopped, also if they are working; they continue on your next message. Claude Code windows open in a terminal can block the update.");
+                if (!(await confirmDialog({ title: t("Update now"), message, confirmLabel: t("Update now") }))) return;
                 try { draw(await api.post("/api/update/apply", { now: true })); schedule(); } catch (error) { toast(errorMessage(error), "error"); }
               } }, t("Update now"))
               : null,

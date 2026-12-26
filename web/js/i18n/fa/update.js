@@ -12,6 +12,8 @@ export const fa = {
   Newest: "جدیدترین",
   "Last checked": "آخرین بررسی",
   "A newer version is available.": "نسخهٔ جدیدتری موجود است.",
+  "A newer version is available, but Any Agent GUI cannot tell how this Claude Code was installed (a wrapper script or another installer). Update it the way it was installed.":
+    "نسخهٔ جدیدتری موجود است، اما Any Agent GUI نمی‌تواند تشخیص دهد این Claude Code چطور نصب شده (یک اسکریپت wrapper یا نصب‌کنندهٔ دیگری). آن را به همان روشی که نصب شده به‌روز کن.",
   "Claude Code is up to date.": "Claude Code به‌روز است.",
   "Update automatically": "به‌روزرسانی خودکار",
   "When a newer version is out it is downloaded in the background and used for every new session right away; sessions that are working keep going. The Claude Code your terminal runs is updated once no session is working.":
@@ -25,6 +27,8 @@ export const fa = {
   "Unsupported install path": "مسیر نصب پشتیبانی نمی‌شود",
   "Sessions that run the old version are stopped, also if they are working; they continue on your next message. Claude Code windows open in a terminal can block the update.":
     "سشن‌هایی که با نسخهٔ قدیمی اجرا می‌شوند متوقف می‌شوند، حتی اگر در حال کار باشند؛ با پیام بعدی‌ات ادامه می‌دهند. پنجره‌های Claude Code که در ترمینال باز است ممکن است جلوی آپدیت را بگیرند.",
+  "The new version is installed next to the current one. New sessions use it; sessions that are running keep their version until they start again.":
+    "نسخهٔ جدید کنار نسخهٔ فعلی نصب می‌شود. سشن‌های جدید از آن استفاده می‌کنند و سشن‌هایی که در حال اجرا هستند تا وقتی دوباره شروع نشده‌اند با نسخهٔ خودشان ادامه می‌دهند.",
   // ---- top-bar chip and "Update and relaunch" dialog ----
   "{n}%": "{n}٪",
   "Claude Code {version} available": "Claude Code {version} آماده است",
@@ -50,5 +54,7 @@ export const fa = {
   "The new version did not start once it was installed, so the old one was put back.": "نسخهٔ جدید پس از نصب اجرا نشد، بنابراین نسخهٔ قبلی سر جایش برگردانده شد.",
   "The old files could not be put back automatically. They are kept in a backup folder next to the installation.": "فایل‌های قبلی به‌طور خودکار برنگشتند. آن‌ها در یک پوشهٔ پشتیبان کنار محل نصب نگه داشته شده‌اند.",
   "The new version could not be downloaded completely.": "نسخهٔ جدید به‌طور کامل دانلود نشد.",
+  "Any Agent GUI may not write to the folder Claude Code is installed in, so it cannot update it. Update it as the folder's owner, or give this user write access to it.":
+    "Any Agent GUI اجازهٔ نوشتن در پوشه‌ای را که Claude Code در آن نصب شده ندارد، پس نمی‌تواند آن را به‌روز کند. آن را با کاربرِ صاحب پوشه به‌روز کن، یا به این کاربر اجازهٔ نوشتن در آن را بده.",
   "The previous version ({version}) was kept and is still in use.": "نسخهٔ قبلی ({version}) نگه داشته شد و همچنان در حال استفاده است.",
 };
