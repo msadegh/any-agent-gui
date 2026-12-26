@@ -56,7 +56,9 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
   npm installs (`<prefix>/node_modules/.bin/claude`) without `-g` so the staged folder matches the live layout, stops
   with a `"permission"` failure before running `npm` when the install folder cannot be written, updates native installs
   (`…/claude/versions/<v>`) through `claude install <version>` even when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or
-  `DISABLE_AUTOUPDATER` is set in the profile, and leaves other executables (`install: "other"`) alone.
+  `DISABLE_AUTOUPDATER` is set in the profile, and leaves other executables (`install: "other"`) alone. Model-list
+  reloads also skip live sessions whose Claude Code version no longer matches the executable on disk after an in-place
+  update.
 
 ## [0.10.0] - 2026-11-25
 
