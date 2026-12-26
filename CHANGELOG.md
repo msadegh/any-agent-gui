@@ -52,6 +52,11 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
   wrote its session metadata back to the deleted transcript while it shut down, so the transcript is now removed again
   once the process has exited.
 - The automatic session title is no longer taken from an error reply ("Not logged in · Please run /login", an API error).
+- The Claude Code updater now follows symlinks when classifying the active profile's executable, stages local-prefix
+  npm installs (`<prefix>/node_modules/.bin/claude`) without `-g` so the staged folder matches the live layout, stops
+  with a `"permission"` failure before running `npm` when the install folder cannot be written, updates native installs
+  (`…/claude/versions/<v>`) through `claude install <version>` even when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or
+  `DISABLE_AUTOUPDATER` is set in the profile, and leaves other executables (`install: "other"`) alone.
 
 ## [0.10.0] - 2026-11-25
 

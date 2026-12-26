@@ -17,14 +17,17 @@
 //      checked again. On any failure the backup is renamed back, so the rollback never needs the network, and the profile
 //      is never left with a stub.
 //
-// Only an npm-style install (…/node_modules/@anthropic-ai/claude-code) is updated this way; a native install updates
-// itself (`claude update`).
+// Symlinks are followed to see what kind of install the profile's executable is. An npm install
+// (…/node_modules/@anthropic-ai/claude-code, global or local-prefix) uses steps 1 and 2; a native install
+// (…/claude/versions/<v>) is updated in place through Claude Code's own `claude install <version>` with its
+// auto-updater blocks lifted; anything else (a wrapper script, an unknown layout) is left alone.
 import { EventEmitter } from "node:events";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
+import { constants as fsConstants, existsSync, readlinkSync, realpathSync } from "node:fs";
+import { access, mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
 import { claudeProcesses } from "./claude-processes.mjs";
+import { hasProfile, profileEnv } from "./config.mjs";
 
 const PACKAGE = "@anthropic-ai/claude-code";
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -55,18 +58,47 @@ export function compareVersions(a, b) {
 
 const newer = (a, b) => Boolean(a && (!b || compareVersions(a, b) > 0));
 
-/** How the executable at `binPath` was installed: { kind: "npm", prefix, pkgDir } (global npm package), { kind: "native" } or null. */
-export function installOf(binPath, platform = process.platform) {
-  if (!binPath) return null;
-  const marker = `${sep}node_modules${sep}@anthropic-ai${sep}claude-code${sep}`;
-  const haystack = platform === "win32" ? binPath.toLowerCase() : binPath;
-  const at = haystack.indexOf(marker);
-  if (at > 0) {
-    let prefix = binPath.slice(0, at);
-    if (platform !== "win32" && prefix.endsWith(`${sep}lib`)) prefix = prefix.slice(0, -4); // Unix: <prefix>/lib/node_modules
-    return { kind: "npm", prefix, pkgDir: binPath.slice(0, at + marker.length - 1) };
+/** Follow symlinks when the path is on disk (even a dangling link during recover()); keep synthetic test paths as they are. */
+export function resolveBin(binPath) {
+  if (!binPath) return binPath;
+  try {
+    return realpathSync(binPath);
+  } catch {
+    let current = binPath;
+    for (let depth = 0; depth < 16; depth += 1) {
+      let target;
+      try { target = readlinkSync(current); } catch { return current; }
+      let dir = dirname(current);
+      try { dir = realpathSync(dir); } catch { /* parent missing too */ }
+      current = resolve(dir, target);
+      try { return realpathSync(current); } catch { /* another link or a missing target */ }
+    }
+    return current;
   }
-  return { kind: "native" };
+}
+
+/**
+ * How the executable at `binPath` was installed:
+ * { kind: "npm", prefix, pkgDir }, { kind: "native" }, { kind: "other" } or null.
+ */
+export function installOf(binPath, platform = process.platform, realpath = resolveBin) {
+  if (!binPath) return null;
+  const real = realpath(binPath);
+  const s = platform === "win32" ? "\\" : "/";
+  const marker = `${s}node_modules${s}@anthropic-ai${s}claude-code${s}`;
+  const haystack = platform === "win32" ? real.replace(/[A-Z]/g, (c) => c.toLowerCase()).replaceAll("/", "\\") : real;
+  const at = haystack.indexOf(marker);
+  if (at >= 0) {
+    let prefix = real.slice(0, at) || s;
+    const pkgDir = real.slice(0, at + marker.length - 1);
+    if (platform !== "win32" && prefix.endsWith(`${s}lib`)) prefix = prefix.slice(0, -4) || s; // Unix: <prefix>/lib/node_modules
+    return { kind: "npm", prefix, pkgDir };
+  }
+  const native = platform === "win32"
+    ? /(?:^|[\\/])claude[\\/]versions[\\/]\d+\.\d+\.\d+(?:\.exe)?$/i.test(real)
+    : /(?:^|\/)claude\/versions\/\d+\.\d+\.\d+$/.test(real);
+  if (native) return { kind: "native" };
+  return { kind: "other" };
 }
 
 /** The executable inside an install made with `npm install --prefix <dir>`. */
@@ -103,6 +135,7 @@ const defaultRun = (file, args, { timeoutMs = 120_000, env = process.env, shell 
 
 const fileSize = async (path) => (await stat(path).catch(() => null))?.size || 0;
 const isDir = async (path) => Boolean((await stat(path).catch(() => null))?.isDirectory());
+const canWrite = (path) => access(path, fsConstants.W_OK).then(() => true, () => false);
 const lastLine = (text) => String(text || "").trim().split("\n").at(-1).trim();
 
 /** Total size of the files under `dir` (0 when there is none). Never throws. */
@@ -123,11 +156,15 @@ export class ClaudeUpdater extends EventEmitter {
    * @param {object} deps.catalog    Catalog (invalidate(), inflight)
    * @param {() => string|null} deps.profileBin  the active profile's own executable (what the terminal runs)
    * @param {() => boolean} [deps.customCommand]  the active profile names its own command (a wrapper, a pinned install)
+   * @param {() => object} [deps.profileEnv]  environment the active profile's Claude Code runs with
    * @param {() => boolean} deps.enabled
    * @param {() => string} [deps.channel]  npm dist-tag to follow: "latest" (default) or "stable"
    * @param {Function} [deps.run]    (file, args, options) => { code, stdout, stderr }; injected by tests
    * @param {Function} [deps.sleep]
    * @param {Function} [deps.exists]
+   * @param {Function} [deps.realpath]  (path) => string: resolves symlinks for install classification
+   * @param {Function} [deps.writable]  (dir) => Promise<boolean>: whether the server user can write to `dir`
+   * @param {string} [deps.platform]
    * @param {object} [deps.processes]  other running Claude Code processes: { busy(), binsInUse() }
    * @param {object} [deps.npmCommand]  { file, args, shell } (see npmCommand())
    * @param {Function} [deps.locked]   (bin) => Promise<boolean>: the executable is still in use
@@ -135,9 +172,9 @@ export class ClaudeUpdater extends EventEmitter {
    * @param {number} [deps.minBinaryBytes]  a Claude Code binary smaller than this is a stub, not a working install
    * @param {number} [deps.progressMs]  how often the size of the staging folder is looked at
    */
-  constructor({ config, manager, catalog, profileBin, customCommand = () => false, enabled = () => true, channel = () => "latest", run = defaultRun, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()), exists = existsSync, processes = claudeProcesses, npmCommand: npmCmd = npmCommand(), locked: isLocked = locked, size = fileSize, minBinaryBytes = MIN_BINARY_BYTES, progressMs = PROGRESS_MS }) {
+  constructor({ config, manager, catalog, profileBin, customCommand = () => false, profileEnv: getEnv = () => (config?.profiles && hasProfile(config, config.activeProfile) ? profileEnv(config, config.activeProfile) : { ...process.env }), enabled = () => true, channel = () => "latest", run = defaultRun, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref?.()), exists = existsSync, realpath = resolveBin, writable = canWrite, platform = process.platform, processes = claudeProcesses, npmCommand: npmCmd = npmCommand(), locked: isLocked = locked, size = fileSize, minBinaryBytes = MIN_BINARY_BYTES, progressMs = PROGRESS_MS }) {
     super();
-    Object.assign(this, { config, manager, catalog, profileBin, customCommand, isEnabled: enabled, channel, run, sleep, exists, processes, npmCmd, locked: isLocked, size, minBinaryBytes, progressMs });
+    Object.assign(this, { config, manager, catalog, profileBin, customCommand, profileEnv: getEnv, isEnabled: enabled, channel, run, sleep, exists, realpath, writable, platform, processes, npmCmd, locked: isLocked, size, minBinaryBytes, progressMs });
     this.state = { installed: null, active: null, latest: null, phase: "idle", checkedAt: 0, updatedAt: 0, updatedFrom: null, updatedTo: null, error: null, failure: null, target: null, progress: null, failedVersion: null, failedAt: 0 };
     this.job = null;
     this.timers = [];
@@ -160,9 +197,18 @@ export class ClaudeUpdater extends EventEmitter {
     this.timers = [];
   }
 
+  install(bin = this.profileBin()) {
+    return installOf(bin, this.platform, this.realpath);
+  }
+
+  /** Unix global installs sit under <prefix>/lib/node_modules and need `-g`; local-prefix ones sit under <prefix>/node_modules. */
+  globalNpm(install) {
+    return this.platform === "win32" || /^lib[\\/]/.test(relative(install.prefix, install.pkgDir));
+  }
+
   status() {
     const own = this.profileBin();
-    const install = installOf(own);
+    const install = this.install(own);
     const current = [this.state.active, this.state.installed].filter(Boolean).sort(compareVersions).at(-1);
     return {
       enabled: Boolean(this.isEnabled()),
@@ -178,7 +224,7 @@ export class ClaudeUpdater extends EventEmitter {
 
   async version(bin) {
     if (!bin) return null;
-    const result = await this.run(bin, ["--version"], { timeoutMs: 30_000, env: process.env });
+    const result = await this.run(bin, ["--version"], { timeoutMs: 30_000, env: this.profileEnv() });
     return result.code === 0 ? /\d+\.\d+\.\d+/.exec(result.stdout)?.[0] || null : null;
   }
 
@@ -215,10 +261,10 @@ export class ClaudeUpdater extends EventEmitter {
 
   /**
    * Our own copy only stands in for an npm install that the profile finds by itself: not for a wrapper or a pinned
-   * command, and not for a native install (which updates itself).
+   * command, and not for a native install (which is updated in place through `claude install`).
    */
   copyAllowed() {
-    return installOf(this.profileBin())?.kind === "npm" && !this.customCommand();
+    return this.install()?.kind === "npm" && !this.customCommand();
   }
 
   /** Versions of the profile's install, of what new processes run, and of the newest release. Never throws. */
@@ -273,7 +319,7 @@ export class ClaudeUpdater extends EventEmitter {
    */
   async recover() {
     const own = this.profileBin();
-    const install = installOf(own);
+    const install = this.install(own);
     if (install?.kind !== "npm" || this.job) return;
     const backup = join(dirname(install.pkgDir), BACKUP_DIR);
     if (await isDir(backup)) {
@@ -299,11 +345,20 @@ export class ClaudeUpdater extends EventEmitter {
 
   async update({ force }) {
     this.state.phase = "checking";
-    Object.assign(this.state, { failure: null, progress: null });
+    this.state.progress = null;
+    const previousError = this.state.error;
     await this.check();
     const { installed, latest } = this.state;
     if (!installed || !latest) return this.status();
-    if (!force && this.state.failedVersion === latest && Date.now() - this.state.failedAt < RETRY_AFTER_FAILURE_MS) return this.status();
+    if (!newer(latest, installed) && !newer(latest, this.state.active)) {
+      Object.assign(this.state, { failure: null, failedVersion: null, failedAt: 0 });
+      return this.status();
+    }
+    if (!force && this.state.failedVersion === latest && Date.now() - this.state.failedAt < RETRY_AFTER_FAILURE_MS) {
+      if (!this.state.error && this.state.failure) this.state.error = previousError;
+      return this.status();
+    }
+    this.state.failure = null;
     this.state.target = latest;
 
     // Step 1: our own copy, used at once.
@@ -314,11 +369,20 @@ export class ClaudeUpdater extends EventEmitter {
       await this.prune(); // older copies nobody runs any more
     }
 
-    // Step 2: the profile's install. A native install updates itself (`claude update`), only an npm one is done here.
+    // Step 2: the profile's install (native via `claude install`, npm via a verified stage and swap).
     const own = this.profileBin();
-    const install = installOf(own);
-    if (!newer(latest, installed) || install?.kind !== "npm") return this.status();
+    const install = this.install(own);
+    if (!newer(latest, installed)) return this.status();
+    if (install?.kind === "native") {
+      this.state.phase = "downloading";
+      await this.installNative(own, installed, latest);
+      return this.status();
+    }
+    if (install?.kind !== "npm") return this.status();
     if (this.npmCmd.shell && !SHELL_SAFE.test(install.prefix)) return this.status();
+    for (const dir of [install.prefix, dirname(install.pkgDir)]) {
+      if (!(await this.writable(dir))) throw this.failure("permission", latest, installed, `${dir} is not writable`);
+    }
     // Installed and checked next to the real one while everything keeps running; the real one is not touched until it works.
     this.state.phase = "downloading";
     await this.stage(install, own, installed, latest);
@@ -331,6 +395,19 @@ export class ClaudeUpdater extends EventEmitter {
     this.state.phase = "installing";
     await this.swap(install, own, installed, latest);
     return this.status();
+  }
+
+  /** Update a native install with Claude Code's own installer, lifting the profile flags that turn auto-updates off. */
+  async installNative(own, from, version) {
+    const env = { ...this.profileEnv() };
+    delete env.CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC;
+    delete env.DISABLE_AUTOUPDATER;
+    const result = await this.run(own, ["install", version], { timeoutMs: STAGE_TIMEOUT_MS, env });
+    if (result.code !== 0 || (await this.version(own)) !== version) {
+      const reason = lastLine(result.stderr) || (result.code !== 0 ? lastLine(result.stdout) || "claude install failed" : "it does not run");
+      throw this.failure("download", version, from, reason);
+    }
+    this.finished(own, from, version);
   }
 
   /** Why an install did not produce a working binary, in one line. */
@@ -377,7 +454,12 @@ export class ClaudeUpdater extends EventEmitter {
     const dir = this.stageDir(install);
     const bin = join(this.stagedPkg(install), "bin", "claude.exe");
     await this.discardStage(install);
-    await mkdir(dir, { recursive: true });
+    try {
+      await mkdir(dir, { recursive: true });
+    } catch (error) {
+      if (["EACCES", "EPERM", "EROFS"].includes(error.code)) throw this.failure("permission", version, from, `${install.prefix} is not writable`);
+      throw error;
+    }
     const live = await this.size(own);
     const total = live >= this.minBinaryBytes ? live : EXPECTED_BINARY_BYTES;
     this.state.progress = { bytes: 0, total, percent: 0 };
@@ -390,9 +472,10 @@ export class ClaudeUpdater extends EventEmitter {
       if (this.state.progress) this.state.progress = { bytes, total, percent: Math.min(99, Math.round((bytes / total) * 100)) };
     }, this.progressMs);
     timer.unref?.();
+    const flags = this.globalNpm(install) ? ["-g"] : [];
     let result;
     try {
-      result = await this.npm(["install", "-g", "--prefix", dir, `${PACKAGE}@${version}`, "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], { timeoutMs: STAGE_TIMEOUT_MS });
+      result = await this.npm(["install", ...flags, "--prefix", dir, `${PACKAGE}@${version}`, "--prefer-offline", "--no-audit", "--no-fund", "--loglevel=error"], { timeoutMs: STAGE_TIMEOUT_MS });
     } finally {
       clearInterval(timer);
     }

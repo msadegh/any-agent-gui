@@ -34,7 +34,7 @@ server/lib/fs-git.mjs       fs list/read/write, git info/diff/log/actions, @file
 server/lib/claude-files.mjs settings.json / CLAUDE.md / agents|skills|commands|output-styles files per scope
 server/lib/ui-store.mjs     UI-owned state (pins, per-session meta, prefs, recents) in ~/.any-agent-gui
 server/lib/ui-launch.mjs    open the UI in the default browser or a standalone Chrome/Edge window
-server/lib/claude-updater.mjs keeps Claude Code up to date (own copy used at once; the profile's install swapped when idle)
+server/lib/claude-updater.mjs keeps Claude Code up to date (own copy + idle swap for npm installs; `claude install` for native ones)
 server/lib/tray.mjs         starts the Windows tray host (--tray); server/tray/tray.ps1 is the host itself
 server/lib/routes/*.mjs     EXTENSION POINT: server routes per feature (auto-loaded)
 web/index.html              shell
