@@ -52,13 +52,13 @@ and the project uses [Semantic Versioning](https://semver.org/) (while `0.x`, mi
   wrote its session metadata back to the deleted transcript while it shut down, so the transcript is now removed again
   once the process has exited.
 - The automatic session title is no longer taken from an error reply ("Not logged in · Please run /login", an API error).
-- The Claude Code updater now follows symlinks when classifying the active profile's executable, stages local-prefix
-  npm installs (`<prefix>/node_modules/.bin/claude`) without `-g` so the staged folder matches the live layout, stops
-  with a `"permission"` failure before running `npm` when the install folder cannot be written, updates native installs
-  (`…/claude/versions/<v>`) through `claude install <version>` even when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or
-  `DISABLE_AUTOUPDATER` is set in the profile, and leaves other executables (`install: "other"`) alone. Model-list
-  reloads also skip live sessions whose Claude Code version no longer matches the executable on disk after an in-place
-  update.
+- Claude Code was never updated on some setups although *Settings → Updates* said a newer version was available, so new
+  models did not appear: an npm install reached through a symlink (such as `<prefix>/node_modules/.bin/claude` after
+  `npm install --prefix`) was taken for a native one, and a native install never updated itself while its profile set
+  `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. Both are updated now, the native one with `claude install <version>`. When
+  Any Agent GUI may not write to the installation folder it says so before downloading anything, and an install it
+  cannot update (a wrapper script) is named as such instead of offering *Update now*. After an update the model list
+  comes from the new version, not from sessions that still run the old one.
 
 ## [0.10.0] - 2026-11-25
 
